@@ -28,29 +28,29 @@ const GLARE = 'Silau lampu'
 const HIT = 'Yang kena sorot'
 
 export const CONTROLS: Control[] = [
-  c(AIR, 'terang', 'Terang', 1.15, 0, 4, 0.05, 'Seberapa kuat cahaya sorot di udara.'),
-  c(AIR, 'lebar', 'Lebar', 0.055, 0.015, 0.16, 0.005, 'Kecil = garis tipis tajam. Besar = kerucut gemuk.'),
-  c(AIR, 'panjang', 'Panjang', 44, 8, 70, 1, 'Sejauh apa sorot sampai sebelum hilang.'),
-  c(AIR, 'pudar', 'Pudar di ujung', 0.35, 0, 0.95, 0.05, 'Kecil = memudar dari dekat. Besar = rata lalu putus di ujung.'),
-  c(AIR, 'pangkal', 'Terang di pangkal', 2.2, 0, 6, 0.1, 'Tambahan terang tepat di dekat lampu.'),
-  c(AIR, 'inti', 'Inti tajam', 1.6, 0, 4, 0.1, 'Garis terang di tengah sorot.'),
-  c(AIR, 'selubung', 'Selubung lembut', 0.4, 0, 2, 0.05, 'Cahaya halus di sekeliling inti.'),
-  c(AIR, 'kabut', 'Tekstur kabut', 1, 0, 3, 0.1, 'Nol = mulus. Besar = bergumpal seperti asap.'),
-  c(AIR, 'angin', 'Gerak kabut', 0.7, 0, 3, 0.1, 'Kecepatan gumpalan di dalam sorot hanyut.'),
-  c(AIR, 'hangat', 'Warna', 0, 0, 1, 0.05, 'Nol = putih dingin. Satu = kuning hangat.'),
+  c(AIR, 'terang', 'Terang', 0.25, 0, 4, 0.05, 'Seberapa kuat cahaya sorot di udara.'),
+  c(AIR, 'lebar', 'Lebar', 0.095, 0.015, 0.16, 0.005, 'Kecil = garis tipis tajam. Besar = kerucut gemuk.'),
+  c(AIR, 'panjang', 'Panjang', 46, 8, 70, 1, 'Sejauh apa sorot sampai sebelum hilang.'),
+  c(AIR, 'pudar', 'Pudar di ujung', 0, 0, 0.95, 0.05, 'Kecil = memudar dari dekat. Besar = rata lalu putus di ujung.'),
+  c(AIR, 'pangkal', 'Terang di pangkal', 6, 0, 6, 0.1, 'Tambahan terang tepat di dekat lampu.'),
+  c(AIR, 'inti', 'Inti tajam', 1.5, 0, 4, 0.1, 'Garis terang di tengah sorot.'),
+  c(AIR, 'selubung', 'Selubung lembut', 0.45, 0, 2, 0.05, 'Cahaya halus di sekeliling inti.'),
+  c(AIR, 'kabut', 'Tekstur kabut', 0.9, 0, 3, 0.1, 'Nol = mulus. Besar = bergumpal seperti asap.'),
+  c(AIR, 'angin', 'Gerak kabut', 2.7, 0, 3, 0.1, 'Kecepatan gumpalan di dalam sorot hanyut.'),
+  c(AIR, 'hangat', 'Warna', 0.5, 0, 1, 0.05, 'Nol = putih dingin. Satu = kuning hangat.'),
 
   c(SPIN, 'putaran', 'Detik per putaran', 11, 4, 40, 0.5, 'Makin besar makin pelan.'),
   c(SPIN, 'miring', 'Kemiringan', 0, -0.2, 0.1, 0.005, 'Nol = datar. Minus = menunduk. Dua sorot tetap segaris.'),
 
-  c(GLARE, 'tajam', 'Singkatnya silau', 18, 2, 60, 1, 'Kecil = silau muncul lama. Besar = sekedip saja.'),
-  c(GLARE, 'depan', 'Terang saat ngadep', 0.15, 0, 0.6, 0.01, 'Seberapa jauh sorot menebal saat mengarah ke kita.'),
-  c(GLARE, 'lampu', 'Titik lampu', 1, 0, 3, 0.05, 'Terang titik di lampunya.'),
-  c(GLARE, 'mekar', 'Mekar', 1, 0, 3, 0.05, 'Lingkaran cahaya lembut di sekitar lampu.'),
-  c(GLARE, 'selaput', 'Layar memutih', 1, 0, 4, 0.1, 'Seberapa layar ikut pucat saat disorot.'),
+  c(GLARE, 'tajam', 'Singkatnya silau', 8, 2, 60, 1, 'Kecil = silau muncul lama. Besar = sekedip saja.'),
+  c(GLARE, 'depan', 'Terang saat ngadep', 0.14, 0, 0.6, 0.01, 'Seberapa jauh sorot menebal saat mengarah ke kita.'),
+  c(GLARE, 'lampu', 'Titik lampu', 3, 0, 3, 0.05, 'Terang titik di lampunya.'),
+  c(GLARE, 'mekar', 'Mekar', 1.2, 0, 3, 0.05, 'Lingkaran cahaya lembut di sekitar lampu.'),
+  c(GLARE, 'selaput', 'Layar memutih', 3.1, 0, 4, 0.1, 'Seberapa layar ikut pucat saat disorot.'),
 
-  c(HIT, 'permukaan', 'Terang di benda', 4.5, 0, 14, 0.25, 'Terang pada tembok, atap, batu, dan salju di tanah.'),
-  c(HIT, 'sebar', 'Lebar bekas sorot', 0.085, 0.02, 0.2, 0.005, 'Besarnya area benda yang ikut terang.'),
-  c(HIT, 'butiran', 'Salju menyala', 1, 0, 3, 0.1, 'Seberapa terang salju jatuh yang kena sorot.'),
+  c(HIT, 'permukaan', 'Terang di benda', 12, 0, 14, 0.25, 'Terang pada tembok, atap, batu, dan salju di tanah.'),
+  c(HIT, 'sebar', 'Lebar bekas sorot', 0.15, 0.02, 0.2, 0.005, 'Besarnya area benda yang ikut terang.'),
+  c(HIT, 'butiran', 'Salju menyala', 2.4, 0, 3, 0.1, 'Seberapa terang salju jatuh yang kena sorot.'),
 ]
 
 export type Values = Record<string, number>

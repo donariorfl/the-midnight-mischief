@@ -3,6 +3,7 @@
  * so all three agree on where the light is and what stands in its way.
  */
 import { DepthTexture, Matrix4, NearestFilter, UnsignedIntType, Vector3, WebGLRenderTarget } from 'three'
+import { defaults } from '../lib/tuning'
 
 export const OCCLUDER_LAYER = 1
 const SIZE = 512
@@ -24,24 +25,24 @@ export const beamUniforms = {
   beamMatrixB: { value: new Matrix4() },
   beamMapA: { value: occluders[0].depthTexture! },
   beamMapB: { value: occluders[1].depthTexture! },
-  // Filled from the tuning sliders every frame (src/lib/tuning.ts).
-  tuneTerang: { value: 1.15 },
-  tuneLebar: { value: 0.055 },
-  tunePanjang: { value: 44 },
-  tunePudar: { value: 0.35 },
-  tunePangkal: { value: 2.2 },
-  tuneInti: { value: 1.6 },
-  tuneSelubung: { value: 0.4 },
-  tuneKabut: { value: 1 },
-  tuneAngin: { value: 0.7 },
+  // Filled from the tuning sliders every frame; the numbers live in src/lib/tuning.ts.
+  tuneTerang: { value: 0 },
+  tuneLebar: { value: 0 },
+  tunePanjang: { value: 0 },
+  tunePudar: { value: 0 },
+  tunePangkal: { value: 0 },
+  tuneInti: { value: 0 },
+  tuneSelubung: { value: 0 },
+  tuneKabut: { value: 0 },
+  tuneAngin: { value: 0 },
   tuneHangat: { value: 0 },
-  tuneDepan: { value: 0.15 },
-  tuneLampu: { value: 1 },
-  tuneMekar: { value: 1 },
-  tuneSelaput: { value: 1 },
-  tunePermukaan: { value: 4.5 },
-  tuneSebar: { value: 0.085 },
-  tuneButiran: { value: 1 },
+  tuneDepan: { value: 0 },
+  tuneLampu: { value: 0 },
+  tuneMekar: { value: 0 },
+  tuneSelaput: { value: 0 },
+  tunePermukaan: { value: 0 },
+  tuneSebar: { value: 0 },
+  tuneButiran: { value: 0 },
 }
 
 /** Copies the slider values into the shader uniforms. */
@@ -52,6 +53,8 @@ export function syncTuning(values: Record<string, number>) {
     if (uniform) uniform.value = value
   }
 }
+
+syncTuning(defaults())
 
 /** 1 where the lamp can see the point, 0 where something solid is in the way. */
 export const beamCommon = /* glsl */ `
