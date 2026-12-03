@@ -56,12 +56,12 @@ export default function App() {
           flipflops={3}
         />
         <Kamera />
-        <Serigala />
         <Langit shadowSize={quality.effects ? 4096 : 2048} />
         <CahayaCursor shadows={quality.effects} />
         <Salju count={quality.snowCount} />
         <Suspense fallback={null}>
           <Lembah />
+          <Serigala />
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}
@@ -72,6 +72,13 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <StatusMuat />
+      <p className="credit">
+        Wolf by{' '}
+        <a href="https://sketchfab.com/3d-models/wolf-realistic-3d-model-demo-free-8840b859a566485c874a27b1731e1db8" target="_blank" rel="noreferrer">
+          WildMesh 3D
+        </a>{' '}
+        (CC BY-NC 4.0)
+      </p>
     </LoadBoundary>
   )
 }

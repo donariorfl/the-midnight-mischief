@@ -107,7 +107,7 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 
 ## Revisi keempat (feedback pemilik, 3 Des 2026)
 
-- Rumah di pojok kiri diganti siluet serigala yang realistis, bergerak sedikit dan berulang.
+- Rumah di pojok kiri diganti serigala 3D (CC BY-NC, lihat CREDITS.md; kreditnya tampil di pojok site), diam bernapas dan sesekali melolong. Site harus tetap non-komersial.
 
 ## Selesai tahap 1 kalau
 

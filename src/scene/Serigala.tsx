@@ -1,112 +1,97 @@
+import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import { CanvasTexture, SRGBColorSpace } from 'three'
-import { type Point, poseWolf, WOLF_HEIGHT, WOLF_SPOT, wolfFarLegs, wolfOutline, wolfPose } from '../lib/wolf'
+import { useMemo } from 'react'
+import { Bone, Box3, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
+import { howlTime, LOOP, WOLF_HEIGHT, WOLF_SPOT } from '../lib/wolf'
+import { ignoreLantern, tint } from './materials'
 import { groundAt } from './stage'
 
-const SCALE = 5
-const WIDTH = 200 * SCALE
-const HEIGHT = 140 * SCALE
-// Share of the drawing the animal itself fills, paws to ear tips.
-const BODY = (131 - 13) / 140
-const PAWS = 129 / 140
+const URL = '/models/serigala.glb'
 
-/** A closed curve through the points, with a ragged coat along the edge. */
-function trace(context: CanvasRenderingContext2D, points: Point[], fur: number) {
-  const path = new Path2D()
-  const n = points.length
-  const at = (i: number) => points[(i + n) % n]
-  let strand = 0
-  for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
-    if (i === 0) path.moveTo(p1[0] * SCALE, p1[1] * SCALE)
-    const steps = Math.max(2, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 1.6))
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps
-      // Catmull-Rom, kept a little taut so ears and paws stay crisp.
-      const curve = (k: 0 | 1) => {
-        const m1 = (p2[k] - p0[k]) * 0.4
-        const m2 = (p3[k] - p1[k]) * 0.4
-        const t2 = t * t
-        const t3 = t2 * t
-        return (2 * t3 - 3 * t2 + 1) * p1[k] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[k] + (t3 - t2) * m2
-      }
-      let x = curve(0)
-      let y = curve(1)
-      // Same strand every frame, so the coat does not boil.
-      const noise = Math.sin(++strand * 91.7) * 43758.5453
-      const tuft = (noise - Math.floor(noise)) * (y < 100 ? fur : fur * 0.25)
-      const length = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1
-      if (strand % 2) {
-        x += ((p2[1] - p1[1]) / length) * tuft
-        y -= ((p2[0] - p1[0]) / length) * tuft
-      }
-      path.lineTo(x * SCALE, y * SCALE)
-    }
-  }
-  path.closePath()
-  return path
-}
-
-function draw(context: CanvasRenderingContext2D, time: number) {
-  const pose = wolfPose(time)
-  const body = trace(context, poseWolf(wolfOutline, pose), 2.2)
-  const legs = wolfFarLegs.map((leg) => trace(context, leg, 0.4))
-
-  context.clearRect(0, 0, WIDTH, HEIGHT)
-  context.fillStyle = '#18213a'
-  for (const leg of legs) context.fill(leg)
-
-  // Moonlight catches the upper edge on the side facing the moon.
-  context.fillStyle = '#6f86bd'
-  context.fill(body)
-  context.save()
-  context.clip(body)
-  context.filter = `blur(${SCALE * 1.4}px)`
-  context.translate(-SCALE * 0.9, SCALE * 2.2)
-  // Not pure black: night air sits between us and the animal, darker toward the belly.
-  const coat = context.createLinearGradient(0, SCALE * 30, 0, SCALE * 120)
-  coat.addColorStop(0, '#1b2542')
-  coat.addColorStop(1, '#0c1223')
-  context.fillStyle = coat
-  context.fill(body)
-  context.restore()
-}
-
-/** A wolf watching the valley from the left ridge, barely moving. */
+/** The wolf on the left ridge: standing, breathing, now and then howling at the moon. */
 export function Serigala() {
-  const context = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = WIDTH
-    canvas.height = HEIGHT
-    return canvas.getContext('2d')!
-  }, [])
-  const texture = useMemo(() => {
-    const made = new CanvasTexture(context.canvas)
-    made.colorSpace = SRGBColorSpace
-    made.anisotropy = 4
-    return made
-  }, [context])
-  const drawn = useRef(-1)
+  const { scene, animations } = useGLTF(URL)
+
+  const wolf = useMemo(() => {
+    const clip = animations[0]
+    const bones = new Map<string, Bone>()
+    scene.traverse((object) => {
+      if (object instanceof Bone) bones.set(object.name, object)
+      if (!(object instanceof Mesh)) return
+      const material = (object.material as MeshStandardMaterial).clone()
+      // Backlit at night: the coat keeps its detail but stays deep.
+      material.color = tint('#aab4d0')
+      material.roughness = 0.95
+      material.metalness = 0
+      ignoreLantern(material)
+      object.material = material
+      object.frustumCulled = false
+    })
+
+    const tracks = clip.tracks.flatMap((track) => {
+      const [name, property] = track.name.split('.')
+      const bone = bones.get(name)
+      if (!bone || (property !== 'quaternion' && property !== 'position' && property !== 'scale')) return []
+      const interpolant = (track as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()
+      return [{ bone, property: property as 'quaternion' | 'position' | 'scale', interpolant }]
+    })
+    const pose = (time: number) => {
+      for (const { bone, property, interpolant } of tracks) bone[property].fromArray(interpolant.evaluate(time) as number[])
+    }
+    pose(0)
+    scene.updateMatrixWorld(true)
+
+    // Size and heading come from the skeleton, so they do not depend on how the file was authored.
+    const box = new Box3()
+    const point = new Vector3()
+    for (const bone of bones.values()) box.expandByPoint(bone.getWorldPosition(point))
+    const find = (prefix: string) => [...bones.values()].find((bone) => bone.name.startsWith(prefix))!
+    const forward = find('Head').getWorldPosition(new Vector3()).sub(find('Pelvis').getWorldPosition(new Vector3()))
+    const scale = WOLF_HEIGHT / (box.max.y - box.min.y)
+    // Side on to the camera, facing the valley with the nose turned a little toward the moon.
+    const yaw = Math.atan2(1, -0.35) - Math.atan2(forward.x, forward.z)
+
+    const breathing = ['Spine2', 'Chest', 'Tail1', 'Tail2', 'Tail3'].map((prefix) => {
+      const bone = find(prefix)
+      return { bone, tail: prefix.startsWith('Tail') }
+    })
+
+    return { pose, scale, yaw, foot: box.min.y * scale, length: clip.duration, breathing }
+  }, [scene, animations])
+
+  const sway = useMemo(() => new Quaternion(), [])
+  const axis = useMemo(() => new Vector3(0, 0, 1), [])
 
   useFrame((state) => {
-    // 30 redraws a second is plenty for something this slow.
-    const tick = Math.floor(state.clock.elapsedTime * 30)
-    if (tick === drawn.current) return
-    drawn.current = tick
-    draw(context, tick / 30)
-    texture.needsUpdate = true
+    const time = state.clock.elapsedTime
+    // Re-pose from the clip every frame so the small idle motion on top never accumulates.
+    wolf.pose(howlTime(time, wolf.length))
+    const turn = (2 * Math.PI * time) / LOOP
+    for (const { bone, tail } of wolf.breathing) {
+      if (tail) bone.quaternion.multiply(sway.setFromAxisAngle(axis, 0.05 * Math.sin(turn * 4)))
+      else bone.scale.setScalar(1 + 0.012 * Math.sin(turn * 6))
+    }
   })
 
   const [x, z] = WOLF_SPOT
-  const tall = WOLF_HEIGHT / BODY
-  const wide = tall * (WIDTH / HEIGHT)
-  const y = groundAt(x, z)
+  // Lean only part of the way: an animal keeps its body level and lets its legs take the slope.
+  const e = 0.4
+  const slope = new Vector3(
+    groundAt(x - e, z) - groundAt(x + e, z),
+    2 * e,
+    groundAt(x, z - e) - groundAt(x, z + e),
+  ).normalize()
+  const lean = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), slope).slerp(new Quaternion(), 0.65)
 
   return (
-    <mesh position={[x, y + tall * (PAWS - 0.5) - 0.04, z]}>
-      <planeGeometry args={[wide, tall]} />
-      <meshBasicMaterial map={texture} transparent alphaTest={0.02} />
-    </mesh>
+    <group position={[x, groundAt(x, z) - 0.07, z]} quaternion={lean}>
+      <group rotation={[0, wolf.yaw, 0]}>
+        <group position={[0, -wolf.foot, 0]} scale={wolf.scale}>
+          <primitive object={scene} />
+        </group>
+      </group>
+    </group>
   )
 }
+
+useGLTF.preload(URL)

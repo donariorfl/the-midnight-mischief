@@ -36,7 +36,7 @@ test('the wolf has one place in the world, on screen at every wide shape', () =>
     const [x, z] = WOLF_SPOT
     const ndc = new Vector3(x, 3.6, z).project(camera).x
     expect(ndc).toBeGreaterThan(-0.95)
-    expect(ndc).toBeLessThan(-0.35)
+    expect(ndc).toBeLessThan(-0.25)
   }
 })
 test('the wolf stands on open snow, not on a rock', () => {

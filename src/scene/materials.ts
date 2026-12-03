@@ -191,6 +191,23 @@ const withoutPointLights = ShaderChunk.lights_fragment_begin.replace(
   '#if 0',
 )
 
+/** For things the cursor lantern should not touch. */
+export function ignoreLantern(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_fragment_begin>', withoutPointLights)
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        // Moonlight wrapping round the edge of the coat, plus a breath of the texture in the shadow side.
+        float edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6);
+        totalEmissiveRadiance += vec3(0.16, 0.24, 0.46) * edge * (0.35 + diffuseColor.g * 2.0);
+        totalEmissiveRadiance += diffuseColor.rgb * 0.1;`,
+      )
+  }
+  material.customProgramCacheKey = () => 'no-lantern-rim'
+}
+
 export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParameters, fall: Snowfall) {
   const material = new MeshStandardMaterial({ ...parameters, shadowSide: DoubleSide })
   material.onBeforeCompile = (shader) => {
