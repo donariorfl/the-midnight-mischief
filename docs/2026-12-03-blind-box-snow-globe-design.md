@@ -152,6 +152,10 @@ Menggantikan pecahan kaca dan kado terbang: saat dilepas, bola langsung hilang d
 
 - Transisi dari berputar, makin kencang, sampai bola hilang harus mulus sebagai satu gerakan: mengerut, mekar sambil meleleh jadi cahaya, gema lahir dari tepi kacanya. Tidak ada nilai yang melompat antar frame (dikunci oleh `src/lib/motion.test.ts`).
 
+## Pilihan efek lepas (pemilik, 4 Des 2026)
+
+Gabungan Warp dan Starburst: tarikan masuk, bintang lensa, lompatan garis kecepatan, lalu kerlip jatuh. Menggantikan gelembung gema.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

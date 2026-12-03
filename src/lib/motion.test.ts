@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest'
-import { echoPulse } from './echo'
 import { GATHER, idleMotion, type Motion, stepMotion } from './motion'
 import { HOLD_SECONDS, idleRitual, type Ritual, stepRitual } from './ritual'
 
@@ -60,8 +59,4 @@ test('the globe fades back once the village wakes', () => {
   expect(end.solid).toBeGreaterThan(0.98)
   expect(end.size).toBeCloseTo(1, 1)
   expect(end.release).toBe(-1)
-})
-test('the thump of each echo swells in rather than snapping', () => {
-  for (let t = -0.1; t < 3; t += FRAME) expect(Math.abs(echoPulse(t + FRAME) - echoPulse(t))).toBeLessThan(0.3)
-  expect(echoPulse(0.08)).toBeGreaterThan(0.35)
 })

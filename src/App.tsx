@@ -12,7 +12,6 @@ import { Memuat } from './Memuat'
 import { Bola } from './scene/Bola'
 import { CahayaCursor } from './scene/CahayaCursor'
 import { Fokus } from './scene/Fokus'
-import { Gema } from './scene/Gema'
 import { Kamera } from './scene/Kamera'
 import { Langit } from './scene/Langit'
 import { Lensa } from './scene/Lensa'
@@ -23,7 +22,7 @@ import { Pusaran } from './scene/Pusaran'
 import { Ritual } from './scene/Ritual'
 import { Salju } from './scene/Salju'
 import { Sorot } from './scene/Sorot'
-import { EchoPicker } from './ui/EchoPicker'
+import { Replay } from './ui/Replay'
 import { CAMERA } from './scene/stage'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
@@ -75,7 +74,6 @@ export default function App() {
           <Mercusuar />
           <Bola />
           <Pusaran />
-          <Gema />
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}
@@ -88,7 +86,7 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <StatusMuat />
-      <EchoPicker />
+      <Replay />
     </LoadBoundary>
   )
 }

@@ -2,10 +2,11 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
 import { MathUtils, PerspectiveCamera } from 'three'
 import { cameraFov } from '../lib/camera'
-import { echoPulse } from '../lib/echo'
+import { burstPush } from '../lib/burst'
+import { GATHER } from '../lib/motion'
 import { parallaxOffset } from '../lib/parallax'
 import { usePointer } from '../lib/pointer'
-import { echoTime, live, rolling } from './ritualState'
+import { live, rolling } from './ritualState'
 import { CAMERA, TARGET } from './stage'
 
 export function Kamera() {
@@ -29,10 +30,10 @@ export function Kamera() {
     const near = rolling() ? live.ritual.charge : 0
     camera.position.z = MathUtils.damp(camera.position.z, CAMERA[2] - near * 1.5, 3, step)
     camera.lookAt(...TARGET)
-    // Each echo is felt as a soft push of the lens.
+    // The lens draws in with the globe, then kicks out as it goes.
     if (camera instanceof PerspectiveCamera) {
-      const push = reducedMotion ? 0 : echoPulse(echoTime())
-      const fov = cameraFov(width / height) * (1 - push * 0.035)
+      const push = reducedMotion || live.motion.release < 0 ? 0 : burstPush(live.motion.release - GATHER)
+      const fov = cameraFov(width / height) * (1 - push * 0.04)
       if (Math.abs(camera.fov - fov) > 1e-3) {
         camera.fov = fov
         camera.updateProjectionMatrix()
