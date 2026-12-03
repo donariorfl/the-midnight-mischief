@@ -3,7 +3,7 @@
  * so all three agree on where the light is and what stands in its way.
  */
 import { DepthTexture, Matrix4, NearestFilter, UnsignedIntType, Vector3, WebGLRenderTarget } from 'three'
-import { defaults } from '../lib/tuning'
+import { tune } from '../lib/tuning'
 
 export const OCCLUDER_LAYER = 1
 const SIZE = 512
@@ -54,7 +54,7 @@ export function syncTuning(values: Record<string, number>) {
   }
 }
 
-syncTuning(defaults())
+syncTuning(tune)
 
 /** 1 where the lamp can see the point, 0 where something solid is in the way. */
 export const beamCommon = /* glsl */ `

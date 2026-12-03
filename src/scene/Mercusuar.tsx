@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { Color, LatheGeometry, Vector2 } from 'three'
 import { beamAxis, LAMP_HEIGHT, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT, TOWER_SINK } from '../lib/lighthouse'
-import { hold, tune } from '../lib/tuning'
+import { tune } from '../lib/tuning'
 import { beamUniforms, syncTuning } from './beamLight'
 import { type Maps, snowyMaterial, tint, useMaps } from './materials'
 import { groundAt } from './stage'
@@ -86,15 +86,11 @@ export function Mercusuar() {
   const [x, z] = LIGHTHOUSE_SPOT
   const y = groundAt(x, z) - TOWER_SINK
 
-  // Accumulated, so changing the speed never makes the beam jump.
+  // Accumulated with a capped step, so returning to a hidden tab does not jump the beam.
   const angle = useRef(0)
 
   useFrame((_, dt) => {
-    if (hold.paused) angle.current = (hold.degrees * Math.PI) / 180
-    else {
-      angle.current = (angle.current + (Math.min(dt, 0.05) / tune.putaran) * Math.PI * 2) % (Math.PI * 2)
-      hold.degrees = (angle.current * 180) / Math.PI
-    }
+    angle.current = (angle.current + (Math.min(dt, 0.05) / tune.putaran) * Math.PI * 2) % (Math.PI * 2)
     syncTuning(tune)
     beamUniforms.beamOrigin.value.set(x, y + LAMP, z)
     beamUniforms.beamAxisA.value.set(...beamAxis(angle.current, 1, tune.miring))
