@@ -4,7 +4,7 @@ import { AdditiveBlending, Group, Mesh, PointLight, ShaderMaterial, Vector3 } fr
 import { ECHO_LIFE, ECHOES, echoPulse } from '../lib/echo'
 import { ECHO_STYLES, echoChoice } from '../lib/echoStyles'
 import { Kado } from './Kado'
-import { echoTime, live } from './ritualState'
+import { echoTime, live, ORB_POSITION } from './ritualState'
 
 const ghostMaterial = () =>
   new ShaderMaterial({
@@ -42,9 +42,11 @@ export function Gema() {
   const light = useRef<PointLight>(null)
   const origin = useMemo(() => new Vector3(), [])
   const running = useRef(false)
+  const warmup = useRef(0)
   const materials = useMemo(() => ECHOES.map(ghostMaterial), [])
 
   useFrame(() => {
+    warmup.current += 1
     const since = echoTime()
     const active = since >= 0 && since < ECHOES.at(-1)!.at + ECHO_LIFE
     if (active && !running.current) origin.copy(live.orb)
@@ -54,8 +56,15 @@ export function Gema() {
       const ghost = ghosts.current[i]
       if (!ghost) return
       const age = since - at
-      ghost.visible = active && ECHO_STYLES[echoChoice.style].gift && age >= 0 && age < ECHO_LIFE
+      // Drawn invisibly for the first moments, so the shader is built now and not at the first release.
+      const warming = warmup.current < 90
+      ghost.visible = warming || (active && ECHO_STYLES[echoChoice.style].gift && age >= 0 && age < ECHO_LIFE)
       if (!ghost.visible) return
+      if (warming) {
+        ghost.position.set(...ORB_POSITION)
+        materials[i].uniforms.opacity.value = 0
+        return
+      }
       ghost.position.copy(origin)
       ghost.scale.setScalar(1.1 + (1 - Math.exp(-age * 2)) * 3.2)
       ghost.rotation.y = 0.5 + at * 1.5 + age * 0.35
