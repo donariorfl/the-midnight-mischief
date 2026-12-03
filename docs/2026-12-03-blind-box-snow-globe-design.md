@@ -156,6 +156,10 @@ Menggantikan pecahan kaca dan kado terbang: saat dilepas, bola langsung hilang d
 
 Gabungan Warp dan Starburst: tarikan masuk, bintang lensa, lompatan garis kecepatan, lalu kerlip jatuh. Menggantikan gelembung gema.
 
+## Efek lepas final (pemilik, 4 Des 2026)
+
+Menggantikan Warp: flashbang lembut, lalu efek teler dan dreamy sesudahnya (pandangan ganda, buram yang pelan-pelan fokus, warna pudar, denyut, kamera oleng).
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

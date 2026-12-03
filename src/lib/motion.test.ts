@@ -45,7 +45,7 @@ test('on release the globe first draws in, then swells while it melts away', () 
   expect(at(GATHER + 0.35).size).toBeGreaterThan(at(GATHER).size + 0.3)
   expect(at(GATHER + 0.7).solid).toBeLessThan(0.05)
 })
-test('the echo clock keeps running after the house locks', () => {
+test('the release clock keeps running after the house locks', () => {
   const { frames } = play(0.8)
   const locked = frames.find((f) => f.phase === 'locked')!
   expect(locked.release).toBeGreaterThan(0)

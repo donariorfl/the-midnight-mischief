@@ -7,8 +7,8 @@ import type { Ritual } from './ritual'
 /** After letting go: the globe draws in for this long, then swells and melts into its echoes. */
 export const GATHER = 0.42
 export const MELT = 0.6
-/** The echo clock is retired after this, long past the last echo. */
-const RELEASE_ENDS = GATHER + 3.2
+/** The release clock is retired after this, once the daze has worn off. */
+const RELEASE_ENDS = GATHER + 4.6
 
 export type Motion = {
   /** Seconds since release, or -1. Runs on regardless of what the ritual does next. */

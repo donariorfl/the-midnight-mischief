@@ -7,11 +7,7 @@ import { HOUSE_IDS, live, orbUniforms } from './ritualState'
 /** Advances the ritual and listens for letting go. Mounted first so the rest sees this frame's state. */
 export function Ritual() {
   useEffect(() => {
-    // Letting go of the replay button must not end its automatic hold.
-    const release = (event?: Event) => {
-      if (event?.target instanceof Element && event.target.closest('.replay')) return
-      live.held = false
-    }
+    const release = () => (live.held = false)
     const key = (down: boolean) => (event: KeyboardEvent) => {
       if (event.code !== 'Space') return
       event.preventDefault()
