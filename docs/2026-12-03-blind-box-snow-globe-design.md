@@ -109,6 +109,11 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 
 - Rumah di pojok kiri diganti serigala 3D (CC BY-NC, lihat CREDITS.md; kreditnya tampil di pojok site), jauh di belakang supaya halus; saat diam tetap bergerak (nunduk, nengok, ekor, napas) dan sesekali melolong. Site harus tetap non-komersial.
 
+## Revisi kelima (feedback pemilik, 4 Des 2026)
+
+- Serigala diganti mercusuar di bukit kiri dengan sorot berputar, supaya lebih dramatis. Batasan non-komersial dari model serigala ikut hilang.
+- Cahaya bulan di perumahan harus realistis: sisi menghadap bulan terang dingin, sisi lain gelap, hangat hanya di kaki tembok.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

@@ -179,9 +179,11 @@ type Snowfall = {
   /** Rocks also get a drift banked against their base, blending into the snow around them. */
   drift?: { ground: Texture; contact: Texture }
   /** Buildings pick up the glow of their own windows. */
-  glow?: { map: Texture; level: { value: Vector3 } }
+  glow?: { map: Texture; level: { value: Vector3 }; ground: Texture }
   /** Set false to leave the cursor lantern off this surface. */
   lantern?: boolean
+  /** Buildings: directional moonlight, cooler stone, thinner haze, lit by the lighthouse beam. */
+  moonlit?: boolean
 }
 
 /** A scanned or tiled surface with snow settled on it: on top, in crevices, and drifted at the foot. */
@@ -191,22 +193,31 @@ const withoutPointLights = ShaderChunk.lights_fragment_begin.replace(
   '#if 0',
 )
 
-/** For things the cursor lantern should not touch. */
-export function ignoreLantern(material: MeshStandardMaterial) {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <lights_fragment_begin>', withoutPointLights)
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        // Moonlight wrapping round the edge of the coat, plus a breath of the texture in the shadow side.
-        float edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6);
-        totalEmissiveRadiance += vec3(0.16, 0.24, 0.46) * edge * (0.35 + diffuseColor.g * 2.0);
-        totalEmissiveRadiance += diffuseColor.rgb * 0.1;`,
-      )
+/** Where the lighthouse lamp is and where it points, shared with whatever its beam sweeps. */
+export const beam = { origin: { value: new Vector3() }, direction: { value: new Vector3(1, 0, 0) } }
+
+// Moonlight and beam on buildings: form comes from which way each face looks.
+const buildingLight = /* glsl */ `
+  {
+    vec3 n = inverseTransformDirection(normal, viewMatrix);
+    float dull = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+    // Moonlight drains colour: stone reads blue grey, not terracotta.
+    vec3 stone = mix(diffuseColor.rgb, vec3(dull) * vec3(0.85, 0.95, 1.2), 0.7);
+    diffuseColor.rgb = stone;
+    // The moon sits high on the left: those faces are lit, the rest fall into blue shade.
+    float key = smoothstep(0.1, 0.95, dot(n, normalize(vec3(-0.9, 0.4, 0.04))));
+    // Snow lying on roofs is already bright, so it takes much less than bare stone.
+    totalEmissiveRadiance += stone * vec3(0.3, 0.48, 1.0) * key * mix(1.0, 0.25, smoothstep(0.35, 0.7, dull));
+    // A thin silver edge where a surface turns away toward the moon behind.
+    float edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * max(-n.x, 0.0);
+    totalEmissiveRadiance += vec3(0.16, 0.24, 0.45) * edge;
+    // The lighthouse beam, only on faces turned toward the lamp.
+    vec3 fromLamp = vWorld - beamOrigin;
+    float swept = pow(max(dot(normalize(fromLamp.xz), beamDirection.xz), 0.0), 60.0);
+    float faces = max(dot(n, -normalize(fromLamp)), 0.0);
+    totalEmissiveRadiance += (stone + 0.02) * vec3(1.0, 0.93, 0.78) * swept * faces * 3.2 / (1.0 + length(fromLamp) * 0.05);
   }
-  material.customProgramCacheKey = () => 'no-lantern-rim'
-}
+`
 
 export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParameters, fall: Snowfall) {
   const material = new MeshStandardMaterial({ ...parameters, shadowSide: DoubleSide })
@@ -214,6 +225,15 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
     patch(shader)
     if (fall.lantern === false) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', withoutPointLights)
+    }
+    if (fall.moonlit) {
+      shader.uniforms.beamOrigin = beam.origin
+      shader.uniforms.beamDirection = beam.direction
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 beamOrigin;\nuniform vec3 beamDirection;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${buildingLight}`)
+        // Less haze than the land, so the lit and shaded sides survive the distance.
+        .replace('float hazeAmount = smoothstep(fogNear, fogFar, vFogDepth);', 'float hazeAmount = smoothstep(fogNear, fogFar, vFogDepth) * 0.6;')
     }
     if (fall.drift) {
       shader.uniforms.groundMap = { value: fall.drift.ground }
@@ -232,13 +252,16 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
     if (fall.glow) {
       shader.uniforms.windowLightMap = { value: fall.glow.map }
       shader.uniforms.villageLight = fall.glow.level
+      shader.uniforms.footingMap = { value: fall.glow.ground }
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D windowLightMap;\nuniform vec3 villageLight;')
+        .replace('#include <common>', '#include <common>\nuniform sampler2D windowLightMap;\nuniform sampler2D footingMap;\nuniform vec3 villageLight;')
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
           float spill = dot(texture2D(windowLightMap, vWorld.xz / 40.0 + 0.5).rgb, villageLight);
-          totalEmissiveRadiance += vec3(1.0, 0.46, 0.15) * spill * diffuseColor.rgb * 1.6;`,
+          // Only the foot of a wall catches the light lying on the snow.
+          float rise = vWorld.y - texture2D(footingMap, ((vWorld.xz + 20.0) / 40.0 * 160.0 + 0.5) / 161.0).r;
+          totalEmissiveRadiance += vec3(1.0, 0.5, 0.18) * spill * diffuseColor.rgb * 2.2 * (1.0 - smoothstep(0.15, 1.2, rise));`,
         )
     }
     const drift = fall.drift
@@ -292,7 +315,7 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
       )
     }
   }
-  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}-${Boolean(fall.glow)}-${fall.lantern}`
+  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}-${Boolean(fall.glow)}-${fall.lantern}-${fall.moonlit}`
   return material
 }
 

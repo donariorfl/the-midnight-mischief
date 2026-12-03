@@ -14,8 +14,8 @@ import { Fokus } from './scene/Fokus'
 import { Kamera } from './scene/Kamera'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
+import { Mercusuar } from './scene/Mercusuar'
 import { Salju } from './scene/Salju'
-import { Serigala } from './scene/Serigala'
 import { CAMERA } from './scene/stage'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
@@ -61,7 +61,7 @@ export default function App() {
         <Salju count={quality.snowCount} />
         <Suspense fallback={null}>
           <Lembah />
-          <Serigala />
+          <Mercusuar />
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}
@@ -72,13 +72,6 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <StatusMuat />
-      <p className="credit">
-        Wolf by{' '}
-        <a href="https://sketchfab.com/3d-models/wolf-realistic-3d-model-demo-free-8840b859a566485c874a27b1731e1db8" target="_blank" rel="noreferrer">
-          WildMesh 3D
-        </a>{' '}
-        (CC BY-NC 4.0)
-      </p>
     </LoadBoundary>
   )
 }

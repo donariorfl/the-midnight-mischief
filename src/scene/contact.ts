@@ -1,7 +1,7 @@
 import { CanvasTexture, NoColorSpace, Vector3 } from 'three'
 import rockData from '../data/rocks.json'
 import windowData from '../data/windows.json'
-import { WOLF_SPOT } from '../lib/wolf'
+import { LIGHTHOUSE_SPOT } from '../lib/lighthouse'
 
 const SIZE = 1024
 const SPAN = 40
@@ -33,7 +33,7 @@ export function contactTexture() {
   }
 
   for (const [x, , z, size] of rockData as number[][]) dab(x, z, size * 1.5, 0.4)
-  dab(WOLF_SPOT[0], WOLF_SPOT[1], 0.75, 0.5)
+  dab(LIGHTHOUSE_SPOT[0], LIGHTHOUSE_SPOT[1], 1.7, 0.5)
   // Windows trace the house fronts, so a dab under each one darkens the foot of the walls.
   for (const [x, , z] of windowData as number[][]) dab(x, z, 0.8, 0.3)
 
