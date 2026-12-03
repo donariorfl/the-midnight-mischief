@@ -1,10 +1,12 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { chooseLook, LOOKS, releaseChoice } from '../lib/releaseLook'
 import { HOLD_SECONDS, idleRitual } from '../lib/ritual'
 import { live } from '../scene/ritualState'
 
-/** For reviewing the release: holds the globe for a full charge by itself, then lets go. */
+/** For reviewing the release: pick a look; it holds the globe for a full charge by itself, then lets go. */
 export function Replay() {
   const timer = useRef(0)
+  const [look, setLook] = useState(releaseChoice.look)
 
   const play = () => {
     window.clearTimeout(timer.current)
@@ -15,8 +17,24 @@ export function Replay() {
 
   return (
     // A click ends with pointerup, which must not cancel the automatic hold.
-    <button type="button" className="replay" onPointerUp={(event) => event.stopPropagation()} onClick={play}>
-      Replay
-    </button>
+    <div className="replay" onPointerUp={(event) => event.stopPropagation()}>
+      {LOOKS.map((name, i) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={i === look}
+          onClick={() => {
+            chooseLook(i)
+            setLook(i)
+            play()
+          }}
+        >
+          {name}
+        </button>
+      ))}
+      <button type="button" onClick={play}>
+        Replay
+      </button>
+    </div>
   )
 }

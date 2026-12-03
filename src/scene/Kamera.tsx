@@ -4,6 +4,7 @@ import { MathUtils, PerspectiveCamera } from 'three'
 import { cameraFov } from '../lib/camera'
 import { burstPush } from '../lib/burst'
 import { GATHER } from '../lib/motion'
+import { releaseChoice } from '../lib/releaseLook'
 import { parallaxOffset } from '../lib/parallax'
 import { usePointer } from '../lib/pointer'
 import { live, rolling } from './ritualState'
@@ -33,7 +34,7 @@ export function Kamera() {
     // The lens draws in with the globe, then kicks out as it goes.
     if (camera instanceof PerspectiveCamera) {
       const push = reducedMotion || live.motion.release < 0 ? 0 : burstPush(live.motion.release - GATHER)
-      const fov = cameraFov(width / height) * (1 - push * 0.04)
+      const fov = cameraFov(width / height) * (1 - push * (releaseChoice.look === 1 ? 0.015 : 0.04))
       if (Math.abs(camera.fov - fov) > 1e-3) {
         camera.fov = fov
         camera.updateProjectionMatrix()

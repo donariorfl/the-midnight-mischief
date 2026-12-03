@@ -3,6 +3,7 @@ import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { useEffect, useMemo } from 'react'
 import { Uniform, Vector2, Vector3 } from 'three'
 import { GATHER } from '../lib/motion'
+import { releaseChoice } from '../lib/releaseLook'
 import { live, ORB_RADIUS } from './ritualState'
 
 /*
@@ -19,6 +20,7 @@ const fragmentShader = /* glsl */ `
   uniform float seconds;
   // Seconds from the moment the globe starts to melt; below -GATHER means nothing is happening.
   uniform float burst;
+  uniform int look;
 
   float lensHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -144,7 +146,48 @@ const fragmentShader = /* glsl */ `
       color += (vec3(1.0) * (pane * 0.5 + second * 0.3 + dot_ * 1.6) + vec3(1.0, 0.76, 0.5) * low * 0.55) * glass * inside;
     }
 
-    if (burst > -GATHER) {
+    if (burst > -GATHER && look == 1) {
+      // Flash: light pours out of the globe and blinds for a moment, then the eyes slowly recover.
+      vec2 p = (uv - orbCenter) * aspect;
+      float reach = length(p);
+      float t = burst;
+
+      // A breath of dark around a swelling point of light.
+      float inhale = smoothstep(-GATHER, -0.1, t) * (1.0 - smoothstep(-0.02, 0.1, t));
+      color *= 1.0 - inhale * 0.3 * smoothstep(0.08, 0.7, reach);
+      color += vec3(1.0, 0.86, 0.62) * exp(-reach * reach * 70.0) * inhale * 1.4;
+
+      // Same curve as flashAmount() in lib/releaseLook.ts; the light also travels outward.
+      float rise = smoothstep(-0.04, 0.14, t);
+      float amount = rise * exp(-max(t - 0.16, 0.0) * (1.35 + reach * 1.6));
+      amount *= 1.0 - smoothstep(max(t, 0.0) * 9.0 + 0.1, max(t, 0.0) * 9.0 + 0.7, reach);
+
+      if (amount > 0.002) {
+        // Everything blooms before it washes out.
+        vec3 blur = vec3(0.0);
+        for (int i = 0; i < 20; i++) {
+          float a = float(i) * 2.39996;
+          float d = sqrt((float(i) + 0.5) / 20.0) * (0.015 + 0.05 * amount);
+          blur += texture2D(inputBuffer, at + vec2(cos(a), sin(a)) * d / aspect).rgb;
+        }
+        blur /= 20.0;
+        color = mix(color, blur * 1.06 + 0.015, min(1.0, amount * 1.2));
+        // Blinding, but the valley stays a faint shape behind it: dazzle, not a white card.
+        float dazzle = amount * (0.45 + 0.55 * exp(-reach * reach * 2.2));
+        color = mix(color, vec3(1.15, 1.06, 0.92), min(0.5, dazzle * 0.55));
+      }
+
+      // The source stays glaring a little longer than the rest.
+      color += vec3(1.0, 0.9, 0.72) * (exp(-reach * reach * 110.0) * 1.4 + exp(-reach * reach * 9.0) * 0.28) * rise * exp(-max(t, 0.0) * 1.5);
+
+      // Afterimage: the shape burnt into the eye, drifting and fading.
+      float after = smoothstep(0.3, 0.8, t) * (1.0 - smoothstep(1.1, 2.9, t));
+      vec2 drift = p - vec2(sin(t * 1.3) * 0.015, -max(t, 0.0) * 0.014);
+      float spot = exp(-dot(drift, drift) * 70.0);
+      float rim = exp(-pow((length(drift) - 0.17) / 0.05, 2.0));
+      color = mix(color, color * vec3(0.6, 0.5, 0.95), spot * after * 0.75);
+      color += vec3(0.02, 0.13, 0.08) * rim * after;
+    } else if (burst > -GATHER) {
       vec2 p = (uv - orbCenter) * aspect;
       float reach = length(p);
       float turn = atan(p.y, p.x) / 6.2831853 + 0.5;
@@ -240,6 +283,7 @@ class LensEffect extends Effect {
         ['dream', new Uniform(0)],
         ['seconds', new Uniform(0)],
         ['burst', new Uniform(-10)],
+        ['look', new Uniform(0)],
       ]),
     })
   }
@@ -264,6 +308,7 @@ export function Lensa() {
     set('dream').value = live.calm ? 0 : live.motion.dream
     set('seconds').value = state.clock.elapsedTime
     set('burst').value = live.calm ? -10 : burstTime()
+    set('look').value = releaseChoice.look
   })
 
   return <primitive object={effect} />
