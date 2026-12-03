@@ -2,10 +2,10 @@
 
 export const ECHO_STYLES = [
   { name: 'Bubbles', note: 'Glass shells with a thin rainbow edge', gift: true },
-  { name: 'Pure', note: 'Thin white rings, clean and quiet', gift: false },
-  { name: 'Ripple', note: 'No lines, the air ripples like water', gift: false },
-  { name: 'Afterimage', note: 'The whole view repeats outward', gift: true },
-  { name: 'Aurora', note: 'Soft coloured light with glitter', gift: false },
+  { name: 'Light pillar', note: 'A beam shoots to the sky, like rare loot', gift: false },
+  { name: 'Shockwave', note: 'One hard ring of bent air', gift: false },
+  { name: 'Warp', note: 'The world rushes past for an instant', gift: false },
+  { name: 'Starburst', note: 'A star flash and falling twinkles', gift: false },
 ]
 
 export function readStyle(saved: string | null): number {
