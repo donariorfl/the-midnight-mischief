@@ -102,3 +102,9 @@ export function stepRitual(
     }
   }
 }
+
+/** The state right after releasing a full spin, for previewing what happens on release. */
+export function demoRelease(houses: number, random: () => number, calm: boolean): Ritual {
+  const spinning: Ritual = { ...idleRitual(), phase: 'rolling', charge: 1, since: HOLD_SECONDS, lit: jump(-1, houses, random) }
+  return stepRitual(spinning, false, 0, { houses, random, calm })
+}

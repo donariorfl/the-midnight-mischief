@@ -46,3 +46,41 @@ canvas {
 .tahan:empty {
   display: none;
 }
+
+.picker {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 11px;
+  color: #dbe4f5;
+  text-shadow: 0 1px 3px rgba(3, 6, 16, 0.9);
+}
+
+.picker div {
+  display: flex;
+  gap: 4px;
+}
+
+.picker button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(219, 228, 245, 0.25);
+  border-radius: 6px;
+  background: rgba(10, 16, 32, 0.8);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.picker button[aria-pressed='true'] {
+  border-color: #f3c987;
+  background: #f3c987;
+  color: #131a2e;
+  text-shadow: none;
+}

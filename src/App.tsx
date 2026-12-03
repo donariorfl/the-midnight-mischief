@@ -23,6 +23,7 @@ import { Pusaran } from './scene/Pusaran'
 import { Ritual } from './scene/Ritual'
 import { Salju } from './scene/Salju'
 import { Sorot } from './scene/Sorot'
+import { EchoPicker } from './ui/EchoPicker'
 import { CAMERA } from './scene/stage'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
@@ -87,6 +88,7 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <StatusMuat />
+      <EchoPicker />
     </LoadBoundary>
   )
 }

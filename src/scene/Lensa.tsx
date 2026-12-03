@@ -3,6 +3,7 @@ import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { useEffect, useMemo } from 'react'
 import { MathUtils, Uniform, Vector2, Vector3 } from 'three'
 import { ECHO_LIFE, ECHOES } from '../lib/echo'
+import { echoChoice } from '../lib/echoStyles'
 import { live, ORB_RADIUS } from './ritualState'
 
 /*
@@ -17,6 +18,7 @@ const fragmentShader = /* glsl */ `
   uniform float dream;
   uniform float seconds;
   uniform float wave;
+  uniform int echoStyle;
   uniform float fullRadius;
   uniform float echoAt[ECHO_COUNT];
   uniform float echoStrength[ECHO_COUNT];
@@ -32,39 +34,69 @@ const fragmentShader = /* glsl */ `
     vec2 away = uv - 0.5;
     at += dream * 0.0032 * vec2(sin(uv.y * 17.0 + seconds * 1.7), cos(uv.x * 13.0 + seconds * 1.4)) * smoothstep(0.05, 0.5, length(away * aspect));
 
-    // Echoes of the globe: shells of the same shape ringing outward, each bending the air.
+    // Echoes of the globe, ringing outward. Which look they take is echoStyle (lib/echoStyles.ts).
     vec3 shellColor = vec3(0.0);
     float ghostLine = 0.0;
     float glint = 0.0;
     float ghosting = 0.0;
+    vec3 tintShade = vec3(1.0);
     if (wave >= 0.0) {
       vec2 fromOrb = (uv - orbCenter) * aspect;
       float reach = length(fromOrb);
       vec2 outward = fromOrb / max(reach, 1e-5);
+      float angle = atan(outward.y, outward.x);
       for (int i = 0; i < ECHO_COUNT; i++) {
         float age = wave - echoAt[i];
         if (age < 0.0 || age > ECHO_LIFE) continue;
         float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.6);
         // Same curve as echoRadius() in lib/echo.ts.
         float radius = fullRadius * (1.0 + 7.0 * (1.0 - exp(-age * 1.9)));
-        // The shell wobbles like something liquid, so it never reads as a drawn circle.
-        float angle = atan(outward.y, outward.x);
-        float ripple = 0.022 * sin(angle * 3.0 + float(i) * 2.1 + age * 7.0) + 0.012 * sin(angle * 7.0 - age * 11.0);
-        float x = reach / radius * (1.0 + ripple * (0.4 + age));
+        float x = reach / radius;
         float thick = 0.1 + age * 0.04;
-        float band = exp(-pow((x - 1.0) / thick, 2.0));
-        at -= outward / aspect * band * fade * 0.06;
-        // Light catches it unevenly: strongest up-left and, weaker, down-right.
-        float lit = 0.22 + 0.9 * pow(max(dot(outward, vec2(-0.62, 0.78)), 0.0), 2.0) + 0.45 * pow(max(dot(outward, vec2(0.66, -0.75)), 0.0), 4.0);
-        float face = (1.0 - step(1.0, x)) * pow(x, 5.0) * 0.12;
-        for (int c = 0; c < 3; c++) {
-          // Each colour at a slightly different radius, as glass splits light.
-          float edge = exp(-pow((x - 1.0 - (float(c) - 1.0) * 0.022) / (thick * 0.2), 2.0));
-          shellColor[c] += (edge * lit + band * 0.1 * lit + face) * fade;
-        }
-        ghostLine += exp(-pow((x - 1.0 + thick * 0.6) / (thick * 0.4), 2.0)) * fade * lit;
-        glint += band * fade;
         ghosting += fade * exp(-age * 2.4);
+
+        if (echoStyle == 0) {
+          // Bubbles: wobbling glass shells that catch light unevenly and split it into colour.
+          x *= 1.0 + (0.022 * sin(angle * 3.0 + float(i) * 2.1 + age * 7.0) + 0.012 * sin(angle * 7.0 - age * 11.0)) * (0.4 + age);
+          float band = exp(-pow((x - 1.0) / thick, 2.0));
+          at -= outward / aspect * band * fade * 0.06;
+          float lit = 0.22 + 0.9 * pow(max(dot(outward, vec2(-0.62, 0.78)), 0.0), 2.0) + 0.45 * pow(max(dot(outward, vec2(0.66, -0.75)), 0.0), 4.0);
+          float face = (1.0 - step(1.0, x)) * pow(x, 5.0) * 0.12;
+          for (int c = 0; c < 3; c++) {
+            float edge = exp(-pow((x - 1.0 - (float(c) - 1.0) * 0.022) / (thick * 0.2), 2.0));
+            shellColor[c] += (edge * lit + band * 0.1 * lit + face) * fade;
+          }
+          ghostLine += exp(-pow((x - 1.0 + thick * 0.6) / (thick * 0.4), 2.0)) * fade * lit;
+          glint += band * fade;
+        } else if (echoStyle == 1) {
+          // Pure: one fine white line and its fainter inner twin.
+          float line = exp(-pow((x - 1.0) / 0.014, 2.0)) + 0.4 * exp(-pow((x - 0.9) / 0.009, 2.0));
+          float halo = exp(-pow((x - 1.0) / 0.09, 2.0));
+          at -= outward / aspect * halo * fade * 0.018;
+          shellColor += vec3(line * 1.25 + halo * 0.14) * fade;
+        } else if (echoStyle == 2) {
+          // Ripple: nothing is drawn; a train of wavelets bends and shades what is there.
+          float envelope = exp(-pow((x - 1.0) / 0.24, 2.0));
+          float phase = (x - 1.0) * 34.0 - age * 3.0;
+          at -= outward / aspect * sin(phase) * envelope * fade * 0.062;
+          // Only a whisper of shading: the bending of the view does the work.
+          float slope = cos(phase) * envelope * fade * dot(outward, vec2(-0.6, 0.8));
+          shellColor += vec3(pow(max(slope, 0.0), 2.0)) * 0.22;
+          ghostLine += max(-slope, 0.0) * 0.14;
+        } else if (echoStyle == 4) {
+          // Aurora: broad soft light, warm turning violet and blue, with glitter riding the front.
+          x *= 1.0 + 0.05 * sin(angle * 4.0 + float(i) * 1.7 - age * 3.0);
+          float broad = exp(-pow((x - 1.0) / 0.2, 2.0));
+          at -= outward / aspect * broad * fade * 0.02;
+          vec3 tint = mix(vec3(1.0, 0.36, 0.12), vec3(0.32, 0.18, 1.0), float(i) / float(ECHO_COUNT - 1));
+          tint = mix(tint, vec3(0.04, 1.0, 0.6), 0.6 * (0.5 + 0.5 * sin(angle * 2.0 + age * 2.0 + float(i))));
+          // Coloured in front, dimmed beneath, so the hue survives over white snow.
+          shellColor += tint * broad * fade * 0.56;
+          tintShade = mix(tintShade, tint, broad * fade * 0.55);
+          vec2 cell = floor(vec2(angle * 46.0, (x - 1.0) * 26.0) + float(i) * 31.0);
+          float spark = step(0.93, lensHash(cell)) * smoothstep(0.55, 0.0, length(fract(vec2(angle * 46.0, (x - 1.0) * 26.0)) - 0.5));
+          shellColor += vec3(1.0, 0.92, 0.75) * spark * exp(-pow((x - 1.0) / 0.12, 2.0)) * fade * 2.2;
+        }
       }
     }
 
@@ -146,17 +178,30 @@ const fragmentShader = /* glsl */ `
     }
     // The bright edge of the shock, and the blink of the break itself.
     if (wave >= 0.0) {
-      // The whole picture doubles outward from where it was, like a sound repeating.
-      if (ghosting > 0.01) {
+      if (echoStyle == 0 && ghosting > 0.01) {
+        // The whole picture doubles outward from where it was, like a sound repeating.
         float amount = min(ghosting, 1.2);
         vec3 near1 = texture2D(inputBuffer, orbCenter + (at - orbCenter) / (1.0 + amount * 0.06)).rgb;
         vec3 near2 = texture2D(inputBuffer, orbCenter + (at - orbCenter) / (1.0 + amount * 0.14)).rgb;
         color = mix(color, (color + near1 + near2) / 3.0, min(1.0, amount));
       }
-      // The night drops darker for a beat, so the rings glow against it.
+      if (echoStyle == 3) {
+        // Afterimage: every echo throws another copy of the view outward, each its own colour.
+        for (int i = 0; i < ECHO_COUNT; i++) {
+          float age = wave - echoAt[i];
+          if (age < 0.0 || age > ECHO_LIFE) continue;
+          float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.5);
+          float grow = 1.0 + 0.55 * (1.0 - exp(-age * 2.2));
+          vec3 copy = texture2D(inputBuffer, orbCenter + (at - orbCenter) / grow).rgb;
+          vec3 tint = mod(float(i), 2.0) < 0.5 ? vec3(1.15, 0.88, 1.05) : vec3(0.85, 0.98, 1.25);
+          color = mix(color, max(color, copy * tint * 1.12), min(0.8, fade * 0.85));
+        }
+      }
+      // The night drops darker for a beat, so the echoes glow against it.
       float dip = smoothstep(0.0, 0.1, wave) * (1.0 - smoothstep(0.9, 2.2, wave));
-      color *= 1.0 - 0.45 * dip * (1.0 - smoothstep(0.7, 1.6, dot(color, vec3(0.33))));
+      color *= 1.0 - (echoStyle == 3 ? 0.25 : 0.45) * dip * (1.0 - smoothstep(0.7, 1.6, dot(color, vec3(0.33))));
       color *= 1.0 - min(0.35, ghostLine * 0.3);
+      color *= mix(vec3(1.0), tintShade * 1.15, 0.7);
       color += vec3(0.78, 0.86, 1.0) * shellColor * 0.62 + vec3(1.0, 0.82, 0.66) * glint * 0.04;
       color += vec3(1.0, 0.92, 0.82) * exp(-wave * 18.0) * 0.1;
     }
@@ -183,6 +228,7 @@ class LensEffect extends Effect {
         ['dream', new Uniform(0)],
         ['seconds', new Uniform(0)],
         ['wave', new Uniform(-1)],
+        ['echoStyle', new Uniform(0)],
         ['fullRadius', new Uniform(0)],
       ]),
     })
@@ -212,6 +258,7 @@ export function Lensa() {
     const wanted = live.calm ? 0 : phase === 'rolling' ? 0.35 + charge * 0.65 : phase === 'stopping' ? charge * Math.exp(-live.ritual.since * 4) : 0
     set('dream').value = MathUtils.damp(set('dream').value, wanted, phase === 'stopping' ? 12 : 4, Math.min(dt, 0.05))
     set('seconds').value = state.clock.elapsedTime
+    set('echoStyle').value = echoChoice.style
     set('wave').value = phase === 'stopping' && !live.calm ? live.ritual.since : -1
   })
 

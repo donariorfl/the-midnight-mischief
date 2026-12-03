@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { AdditiveBlending, Group, Mesh, PointLight, ShaderMaterial, Vector3 } from 'three'
 import { ECHO_LIFE, ECHOES, echoPulse } from '../lib/echo'
+import { ECHO_STYLES, echoChoice } from '../lib/echoStyles'
 import { Kado } from './Kado'
 import { live } from './ritualState'
 
@@ -53,7 +54,7 @@ export function Gema() {
       const ghost = ghosts.current[i]
       if (!ghost) return
       const age = since - at
-      ghost.visible = active && age >= 0 && age < ECHO_LIFE
+      ghost.visible = active && ECHO_STYLES[echoChoice.style].gift && age >= 0 && age < ECHO_LIFE
       if (!ghost.visible) return
       ghost.position.copy(origin)
       ghost.scale.setScalar(1.1 + (1 - Math.exp(-age * 2)) * 3.2)
