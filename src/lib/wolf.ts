@@ -1,11 +1,13 @@
 /** Shape and quiet idle loop of the wolf on the ridge. Units: a 200 x 140 drawing, y down, paws at 130. */
 
-import { cameraFov } from './camera'
-
 export type Point = [number, number]
 export type Pose = { head: number; tail: number; breath: number }
 
 export const LOOP = 16
+
+/** Fixed place on the left ridge (world x, z) and height, so resizing the window never moves it. */
+export const WOLF_SPOT: [number, number] = [-7.5, -7.5]
+export const WOLF_HEIGHT = 1.05
 
 // Standing, facing right, head slightly low: tail, back, ears, muzzle, chest, near legs.
 export const wolfOutline: Point[] = [
@@ -61,25 +63,4 @@ export function poseWolf(points: Point[], pose: Pose): Point[] {
     const ribs = x > 60 && x < 130 && y < 95 ? Math.sin(((x - 60) / 70) * Math.PI) : 0
     return [x, y - pose.breath * ribs]
   })
-}
-
-/**
- * Where the wolf stands: toward the left edge of the frame, on the highest ground in that direction,
- * so it reads as a silhouette against the sky. Height scales with distance to keep its size on screen.
- */
-export function ridgeSpot(
-  aspect: number,
-  eye: [number, number, number],
-  heightAt: (x: number, z: number) => number,
-): { position: [number, number, number]; height: number } {
-  const halfHorizontal = Math.tan((cameraFov(aspect) * Math.PI) / 360) * aspect
-  const slopeX = -0.82 * halfHorizontal
-  let best = { slope: -Infinity, depth: 12 }
-  for (let depth = 10; depth <= 28; depth += 0.25) {
-    const slope = (heightAt(eye[0] + slopeX * depth, eye[2] - depth) - eye[1]) / depth
-    if (slope > best.slope) best = { slope, depth }
-  }
-  const x = eye[0] + slopeX * best.depth
-  const z = eye[2] - best.depth
-  return { position: [x, heightAt(x, z), z], height: best.depth * 0.095 }
 }

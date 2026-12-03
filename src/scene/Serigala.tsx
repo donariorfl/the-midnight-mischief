@@ -1,8 +1,8 @@
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { type Point, poseWolf, ridgeSpot, wolfFarLegs, wolfOutline, wolfPose } from '../lib/wolf'
-import { CAMERA, groundAt } from './stage'
+import { type Point, poseWolf, WOLF_HEIGHT, WOLF_SPOT, wolfFarLegs, wolfOutline, wolfPose } from '../lib/wolf'
+import { groundAt } from './stage'
 
 const SCALE = 5
 const WIDTH = 200 * SCALE
@@ -75,8 +75,6 @@ function draw(context: CanvasRenderingContext2D, time: number) {
 
 /** A wolf watching the valley from the left ridge, barely moving. */
 export function Serigala() {
-  const { width, height } = useThree((state) => state.size)
-  const aspect = width / height
   const context = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = WIDTH
@@ -100,16 +98,13 @@ export function Serigala() {
     texture.needsUpdate = true
   })
 
-  // Narrow screens have no free ridge: the village fills the frame there.
-  if (aspect < 1.2) return null
-
-  const spot = ridgeSpot(aspect, CAMERA, groundAt)
-  const tall = spot.height / BODY
+  const [x, z] = WOLF_SPOT
+  const tall = WOLF_HEIGHT / BODY
   const wide = tall * (WIDTH / HEIGHT)
-  const [x, y, z] = spot.position
+  const y = groundAt(x, z)
 
   return (
-    <mesh position={[x, y + tall * (PAWS - 0.5) - 0.05, z]}>
+    <mesh position={[x, y + tall * (PAWS - 0.5) - 0.04, z]}>
       <planeGeometry args={[wide, tall]} />
       <meshBasicMaterial map={texture} transparent alphaTest={0.02} />
     </mesh>

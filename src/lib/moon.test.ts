@@ -2,7 +2,9 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { cameraFov } from './camera'
 import { moonPosition } from './moon'
-import { ridgeSpot } from './wolf'
+import heightData from '../data/height.json'
+import { sampleHeight } from './ground'
+import { WOLF_SPOT } from './wolf'
 
 const eye: [number, number, number] = [0, 4.1, 12]
 const target: [number, number, number] = [0, 3, 0]
@@ -25,19 +27,21 @@ test('the moon hangs upper left, inside the frame sideways', () => {
   }
 })
 
-test('the wolf stays inside the frame, left of the moon side village', () => {
+test('the wolf has one place in the world, on screen at every wide shape', () => {
   for (const aspect of [1.2, 1.6, 1.9, 2.4]) {
     const camera = new PerspectiveCamera(cameraFov(aspect), aspect, 0.1, 200)
     camera.position.set(...eye)
     camera.lookAt(...target)
     camera.updateMatrixWorld()
-    const spot = ridgeSpot(aspect, eye, () => 3)
-    const x = new Vector3(...spot.position).project(camera).x
-    expect(x).toBeGreaterThan(-0.95)
-    expect(x).toBeLessThan(-0.7)
+    const [x, z] = WOLF_SPOT
+    const ndc = new Vector3(x, 3.6, z).project(camera).x
+    expect(ndc).toBeGreaterThan(-0.95)
+    expect(ndc).toBeLessThan(-0.35)
   }
 })
-test('the wolf stands on the highest ridge in its direction', () => {
-  const ridge = (_x: number, z: number) => (Math.abs(z + 4) < 1 ? 7 : 2)
-  expect(ridgeSpot(1.9, eye, ridge).position[1]).toBe(7)
+test('the wolf stands on open snow, not on a rock', () => {
+  const [x, z] = WOLF_SPOT
+  const surface = sampleHeight(heightData, x, z)
+  const bare = sampleHeight({ ...heightData, heights: heightData.ground }, x, z)
+  expect(surface).toBeCloseTo(bare, 1)
 })
