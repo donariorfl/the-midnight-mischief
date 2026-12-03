@@ -138,6 +138,12 @@ Menggantikan "lampu mati satu-satu": mekaniknya hold-and-release seperti slot.
 - Ada efek dreamy (shader) selama ditahan.
 - Semua tulisan di site berbahasa Inggris.
 
+## Revisi tahap 2 kedua (feedback pemilik, 4 Des 2026)
+
+- Setelah dilepas, lama pengereman lampu jendela dan mercusuar mengikuti kecepatan terakhir saat ditahan.
+- Pecahnya bola harus immersive, bukan sekadar hilang.
+- Bola kaca tanpa alas.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

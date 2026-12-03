@@ -11,9 +11,6 @@ export const LOCK_SECONDS = 5
 export const MAX_LIGHTHOUSE_SPEED = 6
 const DRAIN_SECONDS = 0.8
 const MAX_STEP = 0.05
-/** The pause grows by this factor on every braking jump. */
-const BRAKE = 1.32
-const BRAKE_JUMPS = 8
 
 export type Ritual = {
   phase: 'idle' | 'rolling' | 'stopping' | 'locked' | 'draining'
@@ -24,12 +21,15 @@ export type Ritual = {
   lit: number
   /** Progress toward the next jump, 0..1. */
   tick: number
-  /** While braking: current pause between jumps and jumps still to make. */
+  /** While braking: current pause between jumps, jumps still to make, and how it was set up. */
   pause: number
   left: number
+  growth: number
+  duration: number
+  peak: number
 }
 
-export const idleRitual = (): Ritual => ({ phase: 'idle', charge: 0, since: 0, lit: -1, tick: 0, pause: 0, left: 0 })
+export const idleRitual = (): Ritual => ({ phase: 'idle', charge: 0, since: 0, lit: -1, tick: 0, pause: 0, left: 0, growth: 1, duration: 0, peak: 0 })
 
 /** Jumps per second. */
 export function rollRate(charge: number, calm: boolean): number {
@@ -38,6 +38,18 @@ export function rollRate(charge: number, calm: boolean): number {
 
 export function lighthouseSpeed(charge: number): number {
   return 1 + (MAX_LIGHTHOUSE_SPEED - 1) * Math.min(1, Math.max(0, charge))
+}
+
+/** The faster it spins at release, the more jumps it needs to come to rest. */
+function brakePlan(charge: number, calm: boolean) {
+  const jumps = 3 + Math.round(charge * 16)
+  const first = 1 / rollRate(charge, calm)
+  // A harder spin also ends on a longer, more agonising last pause.
+  const last = 0.5 + charge * 0.2
+  const growth = (last / first) ** (1 / (jumps - 1))
+  let duration = 0
+  for (let i = 0, pause = first; i < jumps; i++, pause *= growth) duration += pause
+  return { pause: first, left: jumps, growth, duration, peak: charge }
 }
 
 function jump(from: number, houses: number, random: () => number): number {
@@ -60,7 +72,7 @@ export function stepRitual(
     case 'rolling': {
       if (!held) {
         if (state.since < MIN_HOLD_SECONDS) return { ...idleRitual(), phase: 'draining', charge: state.charge }
-        return { ...state, phase: 'stopping', since: 0, tick: 0, pause: 1 / rollRate(state.charge, calm), left: BRAKE_JUMPS }
+        return { ...state, phase: 'stopping', since: 0, tick: 0, ...brakePlan(state.charge, calm) }
       }
       const charge = Math.min(1, state.charge + step / HOLD_SECONDS)
       let { lit } = state
@@ -72,13 +84,14 @@ export function stepRitual(
       return { ...state, since, charge, lit, tick }
     }
     case 'stopping': {
-      const charge = Math.max(0.1, state.charge - step * 0.55)
+      const remaining = Math.max(0, 1 - since / state.duration)
+      const charge = Math.min(state.charge, 0.1 + (state.peak - 0.1) * remaining ** 1.3)
       const tick = state.tick + step / state.pause
       if (tick < 1) return { ...state, since, charge, tick }
       const lit = jump(state.lit, houses, random)
       const left = state.left - 1
       return left > 0
-        ? { ...state, since, charge, lit, tick: 0, left, pause: state.pause * BRAKE }
+        ? { ...state, since, charge, lit, tick: 0, left, pause: state.pause * state.growth }
         : { ...idleRitual(), phase: 'locked', charge: 0.1, lit }
     }
     case 'locked':

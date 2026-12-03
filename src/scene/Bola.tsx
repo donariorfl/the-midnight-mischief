@@ -1,8 +1,10 @@
-import { Html, RoundedBox } from '@react-three/drei'
+import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { AdditiveBlending, Group, LatheGeometry, MathUtils, Mesh, PointLight, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three'
+import { AdditiveBlending, Group, MathUtils, Mesh, PointLight, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three'
+import { HIT_STOP } from '../lib/burst'
 import { usePointer } from '../lib/pointer'
+import { Kado } from './Kado'
 import { live, ORB_POSITION, ORB_RADIUS } from './ritualState'
 import { groundAt, radialTexture } from './stage'
 
@@ -46,74 +48,6 @@ const flakeMaterial = () =>
     transparent: true,
     depthWrite: false,
   })
-
-/** Red box, green ribbon. */
-function Kado() {
-  const red = <meshStandardMaterial color="#b81422" emissive="#5c040c" emissiveIntensity={0.7} roughness={0.32} metalness={0.1} />
-  const green = <meshStandardMaterial color="#128a41" emissive="#043d1b" emissiveIntensity={0.8} roughness={0.28} metalness={0.25} />
-  return (
-    <group>
-      <RoundedBox args={[0.58, 0.43, 0.58]} radius={0.035} smoothness={4}>
-        {red}
-      </RoundedBox>
-      <RoundedBox args={[0.65, 0.13, 0.65]} radius={0.03} smoothness={4} position={[0, 0.255, 0]}>
-        {red}
-      </RoundedBox>
-      {[0, Math.PI / 2].map((turn) => (
-        <group key={turn} rotation={[0, turn, 0]}>
-          <mesh>
-            <boxGeometry args={[0.11, 0.44, 0.59]} />
-            {green}
-          </mesh>
-          <mesh position={[0, 0.255, 0]}>
-            <boxGeometry args={[0.11, 0.145, 0.665]} />
-            {green}
-          </mesh>
-        </group>
-      ))}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.105, 0.39, 0]} rotation={[Math.PI / 2.4, side * 0.5, 0]} scale={[1, 0.65, 1]}>
-          <torusGeometry args={[0.105, 0.03, 10, 28]} />
-          {green}
-        </mesh>
-      ))}
-      <mesh position={[0, 0.345, 0]}>
-        <sphereGeometry args={[0.057, 16, 12]} />
-        {green}
-      </mesh>
-    </group>
-  )
-}
-
-/** Turned dark wood with two brass rings. */
-function Alas() {
-  const wood = useMemo(
-    () =>
-      new LatheGeometry(
-        [[0, -1.2], [0.86, -1.2], [0.88, -1.14], [0.8, -1.1], [0.76, -1.02], [0.79, -0.94], [0.72, -0.86], [0.66, -0.8], [0.58, -0.78]].map(
-          ([x, y]) => new Vector2(x, y),
-        ),
-        56,
-      ),
-    [],
-  )
-  const brass = <meshStandardMaterial color="#c79a52" emissive="#2e1f08" roughness={0.28} metalness={0.85} />
-  return (
-    <group>
-      <mesh geometry={wood}>
-        <meshStandardMaterial color="#4a2616" emissive="#140804" roughness={0.38} metalness={0.15} />
-      </mesh>
-      <mesh position={[0, -0.815, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.65, 0.028, 12, 64]} />
-        {brass}
-      </mesh>
-      <mesh position={[0, -1.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.85, 0.022, 12, 64]} />
-        {brass}
-      </mesh>
-    </group>
-  )
-}
 
 export function Bola() {
   const root = useRef<Group>(null)
@@ -180,8 +114,9 @@ export function Bola() {
     )
     root.current.rotation.z = MathUtils.damp(root.current.rotation.z, -magnet.offset.x * 0.35, 4, step)
 
-    // Bursts into light on release; grows back once the village wakes.
-    if (phase === 'stopping' && since < 0.15) size.current = 1.05 + since * 1.8
+    // Swells for the instant of impact, then it is simply glass in the air; grows back once the village wakes.
+    if (phase === 'stopping' && since < HIT_STOP) size.current = 1.06 + since * 0.9
+    else if (phase === 'stopping') size.current = 0
     else size.current = MathUtils.damp(size.current, gone ? 0 : 1 + (phase === 'rolling' ? charge * 0.09 : 0), gone ? 18 : 5, step)
     body.current.scale.setScalar(size.current)
     live.orb.copy(root.current.position)
@@ -194,17 +129,16 @@ export function Bola() {
     parts.flakes.uniforms.charge.value = phase === 'rolling' ? charge : 0
     parts.flakes.uniforms.pixelRatio.value = state.viewport.dpr
 
-    const burstLight = phase === 'stopping' ? Math.exp(-since * 2.4) : 0
-    lamp.current.intensity =
-      burstLight * 55 + (gone ? 0 : 0.8 + (phase === 'rolling' ? charge * charge * 4.5 : 0) + (hover.current ? 0.7 : 0))
+    const burstLight = phase === 'stopping' ? Math.exp(-since * 6) : 0
+    lamp.current.intensity = gone ? 0 : 0.8 + (phase === 'rolling' ? charge * charge * 4.5 : 0) + (hover.current ? 0.7 : 0)
     if (halo.current) {
       halo.current.scale.setScalar(3 + charge * 2.2)
       ;(halo.current.material as SpriteMaterial).opacity = gone ? 0 : 0.05 + (phase === 'rolling' ? charge * charge * 0.16 : 0)
     }
     if (flash.current) {
       flash.current.visible = burstLight > 0.02
-      flash.current.scale.setScalar(2 + since * 16)
-      ;(flash.current.material as SpriteMaterial).opacity = burstLight
+      flash.current.scale.setScalar(2 + since * 9)
+      ;(flash.current.material as SpriteMaterial).opacity = burstLight * 0.4
     }
     if (shade.current) shade.current.scale.setScalar(Math.max(0.001, size.current) * (1 - magnet.offset.y * 0.3))
     if (shade.current) shade.current.position.x = ORB_POSITION[0] + magnet.offset.x
@@ -247,7 +181,6 @@ export function Bola() {
               <bufferAttribute attach="attributes-seed" args={[parts.seeds, 4]} />
             </bufferGeometry>
           </points>
-          <Alas />
         </group>
 
         <pointLight ref={lamp} position={[0, 0.35, 0.2]} color="#ffc486" intensity={0.8} distance={11} decay={1.6} />
@@ -271,7 +204,7 @@ export function Bola() {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
 
-        <Html position={[0, -ORB_RADIUS - 0.66, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, -ORB_RADIUS - 0.4, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <div ref={label} className="tahan">
             Hold
           </div>

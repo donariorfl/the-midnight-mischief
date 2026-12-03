@@ -35,7 +35,7 @@ test('a rolling light never stays put on a step', () => {
 })
 test('letting go slows the light down until it locks on one house', () => {
   const rolling = run(true, 2.5).state
-  const { state, jumps } = run(false, 4, rolling)
+  const { state, jumps } = run(false, 8, rolling)
   expect(state.phase).toBe('locked')
   expect(state.lit).toBeGreaterThanOrEqual(0)
   expect(jumps.length).toBeGreaterThanOrEqual(5)
@@ -43,8 +43,43 @@ test('letting go slows the light down until it locks on one house', () => {
   expect(gaps.at(-1)!).toBeGreaterThan(gaps[0] * 2)
   expect(state.charge).toBeLessThan(0.2)
 })
+const brake = (holdSeconds: number) => {
+  let state = run(true, holdSeconds).state
+  const peak = state.charge
+  let seconds = 0
+  let jumps = 0
+  const charges: number[] = []
+  while (state.phase !== 'locked' && seconds < 20) {
+    const next = stepRitual(state, false, 0.02, { houses: 11, random, calm: false })
+    if (next.phase === 'stopping' && next.lit !== state.lit) jumps++
+    if (next.phase === 'stopping') charges.push(next.charge)
+    state = next
+    seconds += 0.02
+  }
+  return { seconds, jumps, peak, charges }
+}
+
+test('the faster it was spinning, the longer it takes to stop', () => {
+  const gentle = brake(0.7)
+  const full = brake(HOLD_SECONDS + 1)
+  expect(full.seconds).toBeGreaterThan(gentle.seconds * 1.7)
+  expect(full.jumps).toBeGreaterThan(gentle.jumps + 6)
+  expect(full.seconds).toBeLessThan(7)
+  expect(gentle.seconds).toBeGreaterThan(1.2)
+})
+test('the lighthouse winds down smoothly from the speed it had', () => {
+  const { peak, charges } = brake(HOLD_SECONDS + 1)
+  expect(charges[0]).toBeCloseTo(peak, 1)
+  expect(charges.at(-1)!).toBeLessThan(0.2)
+  charges.reduce((previous, c) => {
+    expect(c).toBeLessThanOrEqual(previous)
+    expect(previous - c).toBeLessThan(0.03)
+    return c
+  })
+})
 test('the locked house stays, ignores more holding, then the village wakes again', () => {
-  const locked = run(false, 4, run(true, 2).state).state
+  let locked = run(true, 2).state
+  while (locked.phase !== 'locked') locked = stepRitual(locked, false, 0.02, { houses: 11, random, calm: false })
   const still = run(true, 1, locked).state
   expect(still.phase).toBe('locked')
   expect(still.lit).toBe(locked.lit)

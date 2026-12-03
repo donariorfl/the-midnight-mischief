@@ -15,6 +15,7 @@ const fragmentShader = /* glsl */ `
   uniform float hover;
   uniform float dream;
   uniform float seconds;
+  uniform float wave;
 
   float lensHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -27,11 +28,19 @@ const fragmentShader = /* glsl */ `
     vec2 away = uv - 0.5;
     at += dream * 0.0032 * vec2(sin(uv.y * 17.0 + seconds * 1.7), cos(uv.x * 13.0 + seconds * 1.4)) * smoothstep(0.05, 0.5, length(away * aspect));
 
+    // The shockwave: a ring of bent air racing outward from where the globe was.
+    float shock = 0.0;
+    if (wave >= 0.0 && wave < 1.1) {
+      vec2 fromBurst = (uv - orbCenter) * aspect;
+      float reach = length(fromBurst);
+      float front = 1.35 * (1.0 - exp(-wave * 2.6));
+      shock = exp(-pow((reach - front) * 17.0, 2.0)) * (1.0 - wave / 1.1);
+      at -= normalize(fromBurst + 1e-5) * shock * 0.055 / aspect;
+    }
+
     vec2 q = (at - orbCenter) * aspect / max(orbRadius, 1e-4);
     float r = length(q);
-    // The wooden base sits in front of the lower part of the glass.
-    bool onBase = q.y < -0.8 - 0.09 * (1.0 - min(1.0, q.x * q.x / 0.52)) && abs(q.x) < 0.76;
-    bool inGlass = glass > 0.01 && r < 1.0 && !onBase;
+    bool inGlass = glass > 0.01 && r < 1.0;
 
     vec3 color;
     if (inGlass) {
@@ -45,7 +54,7 @@ const fragmentShader = /* glsl */ `
         color[c] = texture2D(inputBuffer, from)[c];
       }
     } else {
-      vec2 split = away * length(away) * 0.016 * dream;
+      vec2 split = away * length(away) * 0.016 * dream + normalize(away + 1e-5) * shock * 0.012;
       color = vec3(
         texture2D(inputBuffer, at + split).r,
         texture2D(inputBuffer, at).g,
@@ -86,7 +95,7 @@ const fragmentShader = /* glsl */ `
     }
 
     // What the glass shows on its own surface.
-    if (glass > 0.01 && r < 1.04 && !onBase) {
+    if (glass > 0.01 && r < 1.04) {
       vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
       float inside = 1.0 - smoothstep(0.995, 1.01, r);
       float fresnel = pow(1.0 - n.z, 2.2);
@@ -105,6 +114,14 @@ const fragmentShader = /* glsl */ `
       float low = exp(-pow((r - 0.86) * 18.0, 2.0)) * smoothstep(0.1, 0.75, dot(normalize(q + 1e-4), vec2(0.6, -0.8)));
       color += (vec3(1.0) * (pane * 0.5 + second * 0.3 + dot_ * 1.6) + vec3(1.0, 0.76, 0.5) * low * 0.55) * glass * inside;
     }
+    // The bright edge of the shock, and the blink of the break itself.
+    if (wave >= 0.0) {
+      // After the blink the night drops darker for a beat, so the flying glass burns against it.
+      float dip = smoothstep(0.05, 0.2, wave) * (1.0 - smoothstep(0.7, 1.7, wave));
+      color *= 1.0 - 0.45 * dip * (1.0 - smoothstep(0.7, 1.6, dot(color, vec3(0.33))));
+      color += vec3(1.0, 0.9, 0.74) * exp(-wave * 16.0) * 0.22;
+    }
+    color += vec3(1.0, 0.86, 0.68) * shock * 0.2;
     outputColor = vec4(color, inputColor.a);
   }
 `
@@ -121,6 +138,7 @@ class LensEffect extends Effect {
         ['hover', new Uniform(0)],
         ['dream', new Uniform(0)],
         ['seconds', new Uniform(0)],
+        ['wave', new Uniform(-1)],
       ]),
     })
   }
@@ -143,9 +161,10 @@ export function Lensa() {
     set('glass').value = Math.min(1, live.orbSize)
 
     const { phase, charge } = live.ritual
-    const wanted = live.calm ? 0 : phase === 'rolling' ? 0.35 + charge * 0.65 : phase === 'stopping' ? charge : 0
-    set('dream').value = MathUtils.damp(set('dream').value, wanted, 4, Math.min(dt, 0.05))
+    const wanted = live.calm ? 0 : phase === 'rolling' ? 0.35 + charge * 0.65 : phase === 'stopping' ? charge * Math.exp(-live.ritual.since * 4) : 0
+    set('dream').value = MathUtils.damp(set('dream').value, wanted, phase === 'stopping' ? 12 : 4, Math.min(dt, 0.05))
     set('seconds').value = state.clock.elapsedTime
+    set('wave').value = phase === 'stopping' && !live.calm ? live.ritual.since : -1
   })
 
   return <primitive object={effect} />

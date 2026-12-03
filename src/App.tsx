@@ -18,6 +18,7 @@ import { Lensa } from './scene/Lensa'
 import { Lembah } from './scene/Lembah'
 import { Mercusuar } from './scene/Mercusuar'
 import { OklusiSorot } from './scene/OklusiSorot'
+import { Pecahan } from './scene/Pecahan'
 import { Pusaran } from './scene/Pusaran'
 import { Ritual } from './scene/Ritual'
 import { Salju } from './scene/Salju'
@@ -73,6 +74,7 @@ export default function App() {
           <Mercusuar />
           <Bola />
           <Pusaran />
+          <Pecahan />
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}

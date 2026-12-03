@@ -28,6 +28,14 @@ export function Kamera() {
     const near = rolling() ? live.ritual.charge : 0
     camera.position.z = MathUtils.damp(camera.position.z, CAMERA[2] - near * 1.5, 3, step)
     camera.lookAt(...TARGET)
+    // The break is felt: a sharp shake that dies within half a second.
+    const { phase, since } = live.ritual
+    if (phase === 'stopping' && since < 0.7 && !reducedMotion) {
+      const kick = Math.exp(-since * 7) * 0.012
+      camera.rotateX(Math.sin(since * 71) * kick)
+      camera.rotateY(Math.sin(since * 53 + 1) * kick)
+      camera.rotateZ(Math.sin(since * 61 + 2) * kick * 1.4)
+    }
   })
 
   return null

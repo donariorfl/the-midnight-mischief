@@ -29,10 +29,10 @@ const vertexShader = /* glsl */ `
     p.x += gust + sin(time * 0.9 + seed) * 0.18;
     p.z += cos(time * 0.7 + seed * 1.3) * 0.16;
     // The globe draws the falling snow in, swirling, while it is held.
-    if (orbPull > 0.0) {
+    if (orbPull != 0.0) {
       vec3 away = p - orbPosition;
       float k = orbPull * exp(-length(away) * 0.045);
-      float turn = orbSpin * k + k * 2.5;
+      float turn = max(k, 0.0) * (orbSpin + 2.5);
       away.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * away.xz;
       p = orbPosition + away * (1.0 - 0.92 * k);
     }
