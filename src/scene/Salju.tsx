@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { BufferAttribute, Points, ShaderMaterial } from 'three'
-import { createSnow, stepSnow } from '../lib/snow'
+import { advanceTime, createSnow, stepSnow } from '../lib/snow'
 
 const BOUNDS = { halfWidth: 18, top: 12, floor: 0 }
 
@@ -45,11 +45,11 @@ export function Salju({ count }: { count: number }) {
   }, [count])
   const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 } }), [])
 
-  useFrame((state, dt) => {
+  useFrame((_, dt) => {
     if (!points.current || !material.current) return
     stepSnow(flakes.positions, flakes.speeds, dt, BOUNDS)
     ;(points.current.geometry.attributes.position as BufferAttribute).needsUpdate = true
-    material.current.uniforms.time.value = state.clock.elapsedTime
+    material.current.uniforms.time.value = advanceTime(material.current.uniforms.time.value, dt)
     material.current.uniforms.pixelRatio.value = pixelRatio
   })
 

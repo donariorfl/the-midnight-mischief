@@ -23,3 +23,8 @@ export function stepSnow(positions: Float32Array, speeds: Float32Array, dt: numb
     positions[i * 3 + 1] = y
   }
 }
+
+/** Clock for the sideways sway, capped like the fall so hidden tabs do not cause a jump. */
+export function advanceTime(time: number, dt: number): number {
+  return time + Math.min(dt, MAX_STEP)
+}

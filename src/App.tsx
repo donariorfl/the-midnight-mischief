@@ -6,6 +6,7 @@ import { cameraFov } from './lib/camera'
 import { pickQuality } from './lib/quality'
 import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
+import { Memuat } from './Memuat'
 import { CahayaCursor } from './scene/CahayaCursor'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
@@ -25,9 +26,9 @@ function Kamera() {
   return null
 }
 
-function Memuat() {
-  const { active, progress } = useProgress()
-  return active ? <p className="notice">{Math.round(progress)}%</p> : null
+function StatusMuat() {
+  const { active } = useProgress()
+  return <Memuat active={active} />
 }
 
 export default function App() {
@@ -58,7 +59,7 @@ export default function App() {
           <Lembah />
         </Suspense>
       </Canvas>
-      <Memuat />
+      <StatusMuat />
     </LoadBoundary>
   )
 }

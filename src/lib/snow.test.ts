@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createSnow, stepSnow } from './snow'
+import { advanceTime, createSnow, stepSnow } from './snow'
 
 const bounds = { halfWidth: 20, top: 14, floor: 0 }
 const speed = new Float32Array([1])
@@ -23,4 +23,10 @@ test('a long pause does not make flakes jump', () => {
   const p = new Float32Array([0, 10, 0])
   stepSnow(p, speed, 30, bounds)
   expect(p[1]).toBeCloseTo(9.95)
+})
+test('the sway clock advances normally', () => {
+  expect(advanceTime(2, 0.016)).toBeCloseTo(2.016)
+})
+test('a long pause does not make flakes sway sideways in one jump', () => {
+  expect(advanceTime(2, 40)).toBeCloseTo(2.05)
 })
