@@ -12,7 +12,7 @@ function materialsFor(maps: Maps) {
     snowyMaterial(
       maps,
       { map: surface.color, normalMap: surface.normal, roughnessMap: surface.rough, color: tint(color), side: DoubleSide },
-      { from: 0.7, to: 0.95, glow },
+      { from: 0.7, to: 0.95, glow, lantern: false },
     )
   return {
     Dinding0: stone(maps.dinding0, '#cdb69a'),
@@ -21,10 +21,10 @@ function materialsFor(maps: Maps) {
     Atap: snowyMaterial(
       maps,
       { map: maps.atap.color, normalMap: maps.atap.normal, roughnessMap: maps.atap.rough, color: tint('#8a6a62'), side: DoubleSide },
-      { from: 0.62, to: 0.9 },
+      { from: 0.62, to: 0.9, lantern: false },
     ),
-    Kayu: snowyMaterial(maps, { color: tint('#2a1c14'), roughness: 0.8 }, { from: 0.72, to: 0.95 }),
-    Salju: snowyMaterial(maps, { color: tint('#dfe8fb'), roughness: 0.55 }, { from: -2, to: -1 }),
+    Kayu: snowyMaterial(maps, { color: tint('#2a1c14'), roughness: 0.8 }, { from: 0.72, to: 0.95, lantern: false }),
+    Salju: snowyMaterial(maps, { color: tint('#dfe8fb'), roughness: 0.55 }, { from: -2, to: -1, lantern: false }),
   }
 }
 

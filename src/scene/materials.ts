@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { snowDetail } from '../lib/snowDetail'
 import {
   Color,
+  ShaderChunk,
   DataTexture,
   DoubleSide,
   LinearFilter,
@@ -179,13 +180,24 @@ type Snowfall = {
   drift?: { ground: Texture; contact: Texture }
   /** Buildings pick up the glow of their own windows. */
   glow?: { map: Texture; level: { value: Vector3 } }
+  /** Set false to leave the cursor lantern off this surface. */
+  lantern?: boolean
 }
 
 /** A scanned or tiled surface with snow settled on it: on top, in crevices, and drifted at the foot. */
+// The lantern is the only point light, so skipping that loop is enough to ignore it.
+const withoutPointLights = ShaderChunk.lights_fragment_begin.replace(
+  '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )',
+  '#if 0',
+)
+
 export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParameters, fall: Snowfall) {
   const material = new MeshStandardMaterial({ ...parameters, shadowSide: DoubleSide })
   material.onBeforeCompile = (shader) => {
     patch(shader)
+    if (fall.lantern === false) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', withoutPointLights)
+    }
     if (fall.drift) {
       shader.uniforms.groundMap = { value: fall.drift.ground }
       shader.uniforms.contactMap = { value: fall.drift.contact }
@@ -263,7 +275,7 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
       )
     }
   }
-  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}-${Boolean(fall.glow)}`
+  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}-${Boolean(fall.glow)}-${fall.lantern}`
   return material
 }
 
