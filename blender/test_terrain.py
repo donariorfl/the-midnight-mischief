@@ -62,6 +62,21 @@ class RockTest(unittest.TestCase):
         self.assertTrue(front)
         self.assertTrue(all(row[6] in (0, 2) for row in front))
 
+    def test_no_rock_floats_above_a_slope(self):
+        # The footing plane given to the web must stay at or under the real ground all around.
+        for rock, row in zip(rock_layout(), rock_instances()):
+            nx, ny, nz = row[7:10]
+            for i in range(8):
+                angle = math.tau * i / 8
+                dx, dy = 0.7 * rock.size * math.cos(angle), 0.7 * rock.size * math.sin(angle)
+                # three.js z is Blender -y.
+                plane = row[1] - (nx * dx + nz * -dy) / ny
+                self.assertLessEqual(plane, height(rock.x + dx, rock.y + dy) + 0.02)
+
+    def test_rocks_stand_proud_of_the_ground(self):
+        buried = [r for r in rock_layout() if rock_top(r) - height(r.x, r.y) < 0.6 * r.size * r.squash]
+        self.assertLess(len(buried), len(rock_layout()) * 0.1)
+
     def test_groundmap_ignores_rocks(self):
         grid = groundmap(size=41, half=20.0)
         self.assertAlmostEqual(grid[20 * 41 + 38], height(18.0, 0.0), places=2)

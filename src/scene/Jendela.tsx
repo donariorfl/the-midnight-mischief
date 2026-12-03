@@ -6,13 +6,13 @@ import {
   InstancedMesh,
   Object3D,
   PlaneGeometry,
-  PointLight,
   ShaderMaterial,
   UniformsLib,
   UniformsUtils,
 } from 'three'
 import windowData from '../data/windows.json'
 import { windowLevel } from '../lib/windows'
+import { stretchOf, villageLight } from './contact'
 import { moonDirection } from './materials'
 
 // x, y, z, yaw, width, height, arched, seed
@@ -109,17 +109,9 @@ function place(mesh: InstancedMesh, out: number, scale: (w: number, h: number) =
   mesh.computeBoundingSphere()
 }
 
-/** Warm light spilling onto walls and snow, one lamp per stretch of the village. */
-const clusters = (() => {
-  const sorted = panes.map((pane, i) => ({ pane, i })).sort((a, b) => a.pane[0] - b.pane[0])
-  const size = Math.ceil(sorted.length / 3)
-  return Array.from({ length: 3 }, (_, c) => sorted.slice(c * size, (c + 1) * size)).filter((group) => group.length)
-})()
-
 export function Jendela() {
   const glass = useRef<InstancedMesh>(null)
   const halo = useRef<InstancedMesh>(null)
-  const lamps = useRef<(PointLight | null)[]>([])
   const levels = useMemo(() => new Float32Array(panes.length), [])
 
   const { paneGeometry, haloGeometry, paneMaterial, haloMaterial } = useMemo(() => {
@@ -163,31 +155,20 @@ export function Jendela() {
     })
     paneGeometry.attributes.level.needsUpdate = true
     haloGeometry.attributes.level.needsUpdate = true
-    clusters.forEach((group, c) => {
-      const lamp = lamps.current[c]
-      if (lamp) lamp.intensity = (group.reduce((sum, { i }) => sum + levels[i], 0) / group.length) * 16
+    const sum = [0, 0, 0]
+    const count = [0, 0, 0]
+    panes.forEach((pane, i) => {
+      const stretch = stretchOf(pane[0])
+      sum[stretch] += levels[i]
+      count[stretch] += 1
     })
+    villageLight.value.set(sum[0] / count[0], sum[1] / count[1], sum[2] / count[2])
   })
 
   return (
     <>
       <instancedMesh ref={glass} args={[paneGeometry, paneMaterial, panes.length]} />
       <instancedMesh ref={halo} args={[haloGeometry, haloMaterial, panes.length]} />
-      {clusters.map((group, c) => {
-        const mean = (axis: number) => group.reduce((sum, { pane }) => sum + pane[axis], 0) / group.length
-        return (
-          <pointLight
-            key={c}
-            ref={(light) => {
-              lamps.current[c] = light
-            }}
-            position={[mean(0), mean(1), mean(2) + 1.5]}
-            color="#ff9a3c"
-            distance={9}
-            decay={1.6}
-          />
-        )
-      })}
     </>
   )
 }

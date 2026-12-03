@@ -103,8 +103,24 @@ def rock_layout():
     )
 
 
+def rock_footing(rock):
+    """
+    (base height, slope x, slope y): a plane lying on or just under the ground beneath the rock.
+    The web tilts the rock onto it, so it neither hovers over a slope nor gets buried in it.
+    """
+    reach = 0.7 * rock.size
+    slope_x = (height(rock.x + reach, rock.y) - height(rock.x - reach, rock.y)) / (2 * reach)
+    slope_y = (height(rock.x, rock.y + reach) - height(rock.x, rock.y - reach)) / (2 * reach)
+    base = height(rock.x, rock.y)
+    for i in range(8):
+        dx = reach * math.cos(math.tau * i / 8)
+        dy = reach * math.sin(math.tau * i / 8)
+        base = min(base, height(rock.x + dx, rock.y + dy) - slope_x * dx - slope_y * dy)
+    return base, slope_x, slope_y
+
+
 def rock_top(rock):
-    return height(rock.x, rock.y) + rock.size * rock.squash * 1.2
+    return rock_footing(rock)[0] + rock.size * rock.squash * 1.45
 
 
 def surface_height(x, y, rocks=None):
@@ -115,7 +131,7 @@ def surface_height(x, y, rocks=None):
             continue
         d = math.hypot(x - rock.x, y - rock.y) / rock.size
         if d < 1.0:
-            ground = height(rock.x, rock.y)
+            ground = rock_footing(rock)[0]
             top = max(top, ground + (rock_top(rock) - ground) * math.sqrt(1.0 - d * d))
     return top
 
@@ -145,6 +161,10 @@ def rock_instances():
         # The craggy scans look like broken shards up close, so the front row gets the rounded ones.
         if index < len(_FOREGROUND):
             variant = (0, 2)[index % 2]
-        ground = height(rock.x, rock.y)
-        placed.append([round(v, 3) for v in (rock.x, ground, -rock.y, rock.size, rock.squash, rock.yaw)] + [variant])
+        base, slope_x, slope_y = rock_footing(rock)
+        length = math.sqrt(1 + slope_x * slope_x + slope_y * slope_y)
+        # Up vector of the footing plane in three.js axes.
+        normal = (-slope_x / length, 1 / length, slope_y / length)
+        placed.append([round(v, 3) for v in (rock.x, math.floor(base * 1000) / 1000, -rock.y, rock.size, rock.squash, rock.yaw)]
+                      + [variant] + [round(v, 4) for v in normal])
     return placed

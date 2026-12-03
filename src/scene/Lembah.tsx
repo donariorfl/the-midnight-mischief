@@ -12,7 +12,7 @@ import {
 } from 'three'
 import rockData from '../data/rocks.json'
 import { isDetailed } from '../lib/budget'
-import { contactTexture } from './contact'
+import { contactTexture, villageLight, windowLightTexture } from './contact'
 import { Desa } from './Desa'
 import { groundMaterial, type Maps, snowyMaterial, tint, useMaps } from './materials'
 import { groundTexture } from './stage'
@@ -24,7 +24,7 @@ function Tanah({ maps }: { maps: Maps }) {
   const { scene } = useGLTF('/models/tanah.glb')
   const model = useMemo(() => {
     const copy = scene.clone(true)
-    const material = groundMaterial(maps, contactTexture())
+    const material = groundMaterial(maps, contactTexture(), windowLightTexture(), villageLight)
     copy.traverse((object) => {
       if (!(object instanceof Mesh)) return
       object.material = material
@@ -50,7 +50,7 @@ function Kumpulan({ variant, detailed, source, maps }: { variant: number; detail
     return snowyMaterial(
       maps,
       { map: scanned.map, normalMap: scanned.normalMap, color: tint('#d3dbec'), roughness: 0.9 },
-      { from: 0.28, to: 0.92, drift: { ground: groundTexture(), contact: contactTexture() } },
+      { from: 0.42, to: 0.95, drift: { ground: groundTexture(), contact: contactTexture() } },
     )
   }, [source, maps])
 
@@ -60,9 +60,14 @@ function Kumpulan({ variant, detailed, source, maps }: { variant: number; detail
     const place = new Matrix4()
     const turn = new Quaternion()
     const up = new Vector3(0, 1, 0)
-    mine.forEach(([x, ground, z, size, squash, yaw], i) => {
-      turn.setFromAxisAngle(up, yaw)
-      place.compose(new Vector3(x, ground + size * squash * 0.2, z), turn, new Vector3(size, size * squash, size))
+    const tilt = new Quaternion()
+    const normal = new Vector3()
+    mine.forEach(([x, base, z, size, squash, yaw, , nx, ny, nz], i) => {
+      normal.set(nx, ny, nz)
+      // Spin first, then lay the rock onto the slope.
+      turn.setFromAxisAngle(up, yaw).premultiply(tilt.setFromUnitVectors(up, normal))
+      const centre = new Vector3(x, base, z).addScaledVector(normal, size * squash * 0.45)
+      place.compose(centre, turn, new Vector3(size, size * squash, size))
       // The exporter stores a dequantising transform on the node; keep it under each placement.
       mesh.current!.setMatrixAt(i, place.multiply(source.matrixWorld))
     })

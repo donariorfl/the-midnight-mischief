@@ -1,16 +1,18 @@
 import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
 import { DoubleSide, Mesh } from 'three'
+import { villageLight, windowLightTexture } from './contact'
 import { Jendela } from './Jendela'
 import { type Maps, snowyMaterial, tint } from './materials'
 
 /** Materials are chosen by the names given in the Blender build. */
 function materialsFor(maps: Maps) {
+  const glow = { map: windowLightTexture(), level: villageLight }
   const stone = (surface: Maps['dinding0'], color: string) =>
     snowyMaterial(
       maps,
       { map: surface.color, normalMap: surface.normal, roughnessMap: surface.rough, color: tint(color), side: DoubleSide },
-      { from: 0.7, to: 0.95 },
+      { from: 0.7, to: 0.95, glow },
     )
   return {
     Dinding0: stone(maps.dinding0, '#cdb69a'),

@@ -6,7 +6,7 @@ import { marchRay } from '../lib/ground'
 import { usePointer } from '../lib/pointer'
 import { groundAt } from './stage'
 
-const HOVER = 1.7
+const HOVER = 2.4
 // Closer than this the lamp sits on the front rocks and washes them out.
 const NEAREST_Z = 2.5
 
@@ -53,16 +53,17 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
     <pointLight
       ref={light}
       position={[0, HOVER, 0]}
-      color="#ffc890"
-      intensity={9}
+      color="#ffe2c4"
+      intensity={15}
       distance={12}
       decay={1.5}
       castShadow={shadows}
       shadow-autoUpdate={false}
-      shadow-mapSize={[512, 512]}
-      shadow-bias={-0.004}
-      shadow-normalBias={0.03}
-      shadow-radius={5}
+      shadow-mapSize={[1024, 1024]}
+      shadow-bias={-0.002}
+      shadow-normalBias={0.06}
+      shadow-radius={10}
+      shadow-intensity={0.55}
     />
   )
 }

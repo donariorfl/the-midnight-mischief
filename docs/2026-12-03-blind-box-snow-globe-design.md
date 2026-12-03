@@ -99,7 +99,7 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 
 ## Revisi ketiga (feedback pemilik, 3 Des 2026)
 
-- Bulan hanya terlihat separuh, seperti terbit di balik bukit.
+- Bulan hanya terlihat separuh: terpotong tepi atas layar.
 - Jendela yang mati harus menyatu dengan temboknya.
 - Salju di batu harus menyatu sempurna dengan salju sekitarnya.
 - Sudut pandang lebih rendah.

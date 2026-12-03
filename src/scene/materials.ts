@@ -102,15 +102,17 @@ function patch(shader: WebGLProgramParametersWithUniforms, snow: Maps['salju']) 
 }
 
 /** Snow over scanned gravel, with stones poking through in wind-scoured patches. */
-export function groundMaterial(maps: Maps, contact: Texture) {
+export function groundMaterial(maps: Maps, contact: Texture, windowLight: Texture, villageLight: { value: Vector3 }) {
   const material = new MeshStandardMaterial()
   material.onBeforeCompile = (shader) => {
     patch(shader, maps.salju)
+    shader.uniforms.windowLightMap = { value: windowLight }
+    shader.uniforms.villageLight = villageLight
     shader.uniforms.contactMap = { value: contact }
     shader.uniforms.gravelColorMap = { value: maps.kerikil.color }
     shader.uniforms.gravelNormalMap = { value: maps.kerikil.normal }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D contactMap;\nuniform sampler2D gravelColorMap;\nuniform sampler2D gravelNormalMap;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D windowLightMap;\nuniform vec3 villageLight;\nuniform sampler2D contactMap;\nuniform sampler2D gravelColorMap;\nuniform sampler2D gravelNormalMap;')
       .replace(
         '#include <normal_fragment_maps>',
         `vec2 ground = vWorld.xz;
@@ -118,7 +120,7 @@ export function groundMaterial(maps: Maps, contact: Texture) {
         float stones = dot(gravel, vec3(0.3, 0.6, 0.1));
         float patches = noise3(vWorld * 0.55) * 0.75 + noise3(vWorld * 2.3) * 0.25;
         float clear = smoothstep(3.5, 9.0, length(ground));
-        float exposed = smoothstep(0.66, 0.8, patches + (stones - 0.12) * 1.8) * mix(0.1, 0.85, clear);
+        float exposed = smoothstep(0.66, 0.8, patches + (stones - 0.12) * 1.8) * mix(0.0, 0.4, clear);
         diffuseColor.rgb = mix(snowAlbedo(ground), vec3(stones) * vec3(0.5, 0.6, 0.85), exposed);
         roughnessFactor = mix(0.55, 0.92, exposed);
         {
@@ -141,7 +143,9 @@ export function groundMaterial(maps: Maps, contact: Texture) {
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         float glint = step(0.994, hash31(floor(vWorld * 42.0))) * (1.0 - smoothstep(8.0, 20.0, length(vViewPosition)));
-        totalEmissiveRadiance += vec3(0.12, 0.17, 0.3) * glint * (1.0 - exposed);`,
+        totalEmissiveRadiance += vec3(0.12, 0.17, 0.3) * glint * (1.0 - exposed);
+        float spill = dot(texture2D(windowLightMap, vWorld.xz / 40.0 + 0.5).rgb, villageLight);
+        totalEmissiveRadiance += vec3(1.0, 0.46, 0.15) * spill * diffuseColor.rgb;`,
       )
   }
   return material
@@ -153,6 +157,8 @@ type Snowfall = {
   to: number
   /** Rocks also get a drift banked against their base, blending into the snow around them. */
   drift?: { ground: Texture; contact: Texture }
+  /** Buildings pick up the glow of their own windows. */
+  glow?: { map: Texture; level: { value: Vector3 } }
 }
 
 /** A scanned or tiled surface with snow settled on it: on top, in crevices, and drifted at the foot. */
@@ -174,10 +180,22 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
         }`,
       )
     }
+    if (fall.glow) {
+      shader.uniforms.windowLightMap = { value: fall.glow.map }
+      shader.uniforms.villageLight = fall.glow.level
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D windowLightMap;\nuniform vec3 villageLight;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          float spill = dot(texture2D(windowLightMap, vWorld.xz / 40.0 + 0.5).rgb, villageLight);
+          totalEmissiveRadiance += vec3(1.0, 0.46, 0.15) * spill * diffuseColor.rgb * 1.6;`,
+        )
+    }
     const drift = fall.drift
       ? `
         float above = vWorld.y - groundAt(vWorld.xz);
-        float bank = 1.0 - smoothstep(0.02, 0.42, above + (noise3(vWorld * 2.2) - 0.5) * 0.3 + ragged * 0.12);
+        float bank = 1.0 - smoothstep(0.0, 0.2, above + (noise3(vWorld * 2.2) - 0.5) * 0.18 + ragged * 0.08);
         snow = max(snow, bank);
         // Right at the foot, take on the ground's own slope so there is no crease.
         float e = 0.25;
@@ -201,13 +219,16 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
         float frost = smoothstep(${(fall.from - 0.45).toFixed(3)}, ${fall.to.toFixed(3)}, settle + (noise3(vWorld * 31.0) - 0.5) * 0.5);
         ${drift}
         snowBank = bank;
-        vec2 uv = mix(vWorld.xz + vWorld.y * 0.3, vWorld.xz, bank);
-        vec3 white = snowAlbedo(uv);
+        // From three sides, so steep faces do not smear into streaks; flat ones match the ground.
+        vec3 w = pow(abs(shape), vec3(4.0));
+        w /= w.x + w.y + w.z;
+        vec3 white = snowAlbedo(vWorld.zy) * w.x + snowAlbedo(vWorld.xz) * w.y + snowAlbedo(vWorld.xy) * w.z;
         // Grain in the bare stone, where the 1k scan goes soft up close.
         diffuseColor.rgb *= 0.8 + 0.4 * noise3(vWorld * 24.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, white, max(frost * 0.45, snow));
         roughnessFactor = mix(roughnessFactor, 0.55, snow);
-        vec3 blanket = snowNormal(normalize(mix(mix(shape, vec3(0.0, 1.0, 0.0), 0.45), slope, bank)), vWorld.xz);
+        vec3 base = normalize(mix(mix(shape, vec3(0.0, 1.0, 0.0), 0.45), slope, bank));
+        vec3 blanket = normalize(mix(base, snowNormal(base, vWorld.xz), w.y));
         normal = normalize((viewMatrix * vec4(normalize(mix(surface, blanket, snow)), 0.0)).xyz);
       }`,
     )
@@ -222,7 +243,7 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
       )
     }
   }
-  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}`
+  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}-${Boolean(fall.glow)}`
   return material
 }
 
