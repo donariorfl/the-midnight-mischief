@@ -6,6 +6,7 @@ import { cameraFov } from './lib/camera'
 import { pickQuality } from './lib/quality'
 import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
+import { CahayaCursor } from './scene/CahayaCursor'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
 import { Salju } from './scene/Salju'
@@ -51,6 +52,7 @@ export default function App() {
       >
         <Kamera />
         <Langit />
+        <CahayaCursor />
         <Salju count={quality.snowCount} />
         <Suspense fallback={null}>
           <Lembah />

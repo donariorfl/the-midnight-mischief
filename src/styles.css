@@ -11,6 +11,8 @@ body,
 #root {
   position: fixed;
   inset: 0;
+  touch-action: none;
+  user-select: none;
 }
 
 .notice {
@@ -21,4 +23,8 @@ body,
   padding: 24px;
   text-align: center;
   pointer-events: none;
+}
+
+canvas {
+  touch-action: none;
 }
