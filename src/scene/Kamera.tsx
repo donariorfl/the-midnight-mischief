@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
 import { MathUtils, PerspectiveCamera } from 'three'
 import { cameraFov } from '../lib/camera'
+import { echoPulse } from '../lib/echo'
 import { parallaxOffset } from '../lib/parallax'
 import { usePointer } from '../lib/pointer'
 import { live, rolling } from './ritualState'
@@ -28,13 +29,15 @@ export function Kamera() {
     const near = rolling() ? live.ritual.charge : 0
     camera.position.z = MathUtils.damp(camera.position.z, CAMERA[2] - near * 1.5, 3, step)
     camera.lookAt(...TARGET)
-    // The break is felt: a sharp shake that dies within half a second.
-    const { phase, since } = live.ritual
-    if (phase === 'stopping' && since < 0.7 && !reducedMotion) {
-      const kick = Math.exp(-since * 7) * 0.012
-      camera.rotateX(Math.sin(since * 71) * kick)
-      camera.rotateY(Math.sin(since * 53 + 1) * kick)
-      camera.rotateZ(Math.sin(since * 61 + 2) * kick * 1.4)
+    // Each echo is felt as a soft push of the lens.
+    if (camera instanceof PerspectiveCamera) {
+      const { phase, since } = live.ritual
+      const push = phase === 'stopping' && !reducedMotion ? echoPulse(since) : 0
+      const fov = cameraFov(width / height) * (1 - push * 0.035)
+      if (Math.abs(camera.fov - fov) > 1e-3) {
+        camera.fov = fov
+        camera.updateProjectionMatrix()
+      }
     }
   })
 

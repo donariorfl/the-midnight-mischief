@@ -2,7 +2,6 @@ import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { AdditiveBlending, Group, MathUtils, Mesh, PointLight, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three'
-import { HIT_STOP } from '../lib/burst'
 import { usePointer } from '../lib/pointer'
 import { Kado } from './Kado'
 import { live, ORB_POSITION, ORB_RADIUS } from './ritualState'
@@ -55,7 +54,6 @@ export function Bola() {
   const gift = useRef<Group>(null)
   const lamp = useRef<PointLight>(null)
   const halo = useRef<Sprite>(null)
-  const flash = useRef<Sprite>(null)
   const shade = useRef<Mesh>(null)
   const label = useRef<HTMLDivElement>(null)
   const hover = useRef(false)
@@ -69,7 +67,6 @@ export function Bola() {
       seeds: Float32Array.from({ length: FLAKES * 4 }, () => Math.random()),
       positions: new Float32Array(FLAKES * 3),
       glow: radialTexture([[0, 'rgba(255,232,196,1)'], [0.25, 'rgba(255,186,110,0.45)'], [1, 'rgba(255,150,80,0)']]),
-      burst: radialTexture([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,226,170,0.7)'], [1, 'rgba(255,190,120,0)']]),
       shadow: radialTexture([[0, 'rgba(8,14,36,0.7)'], [0.6, 'rgba(8,14,36,0.3)'], [1, 'rgba(8,14,36,0)']]),
     }),
     [],
@@ -114,9 +111,8 @@ export function Bola() {
     )
     root.current.rotation.z = MathUtils.damp(root.current.rotation.z, -magnet.offset.x * 0.35, 4, step)
 
-    // Swells for the instant of impact, then it is simply glass in the air; grows back once the village wakes.
-    if (phase === 'stopping' && since < HIT_STOP) size.current = 1.06 + since * 0.9
-    else if (phase === 'stopping') size.current = 0
+    // Gone in a blink on release: only its echo is left. Grows back once the village wakes.
+    if (phase === 'stopping') size.current = 0
     else size.current = MathUtils.damp(size.current, gone ? 0 : 1 + (phase === 'rolling' ? charge * 0.09 : 0), gone ? 18 : 5, step)
     body.current.scale.setScalar(size.current)
     live.orb.copy(root.current.position)
@@ -129,16 +125,10 @@ export function Bola() {
     parts.flakes.uniforms.charge.value = phase === 'rolling' ? charge : 0
     parts.flakes.uniforms.pixelRatio.value = state.viewport.dpr
 
-    const burstLight = phase === 'stopping' ? Math.exp(-since * 6) : 0
     lamp.current.intensity = gone ? 0 : 0.8 + (phase === 'rolling' ? charge * charge * 4.5 : 0) + (hover.current ? 0.7 : 0)
     if (halo.current) {
       halo.current.scale.setScalar(3 + charge * 2.2)
       ;(halo.current.material as SpriteMaterial).opacity = gone ? 0 : 0.05 + (phase === 'rolling' ? charge * charge * 0.16 : 0)
-    }
-    if (flash.current) {
-      flash.current.visible = burstLight > 0.02
-      flash.current.scale.setScalar(2 + since * 9)
-      ;(flash.current.material as SpriteMaterial).opacity = burstLight * 0.4
     }
     if (shade.current) shade.current.scale.setScalar(Math.max(0.001, size.current) * (1 - magnet.offset.y * 0.3))
     if (shade.current) shade.current.position.x = ORB_POSITION[0] + magnet.offset.x
@@ -187,10 +177,6 @@ export function Bola() {
         <sprite ref={halo} scale={3} renderOrder={1}>
           <spriteMaterial map={parts.glow} opacity={0.05} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
         </sprite>
-        <sprite ref={flash} visible={false} renderOrder={4}>
-          <spriteMaterial map={parts.burst} blending={AdditiveBlending} depthWrite={false} depthTest={false} toneMapped={false} />
-        </sprite>
-
         {/* A roomier target than the glass itself, easy to hit with a thumb. */}
         <mesh
           onPointerOver={() => setHover(true)}

@@ -144,6 +144,10 @@ Menggantikan "lampu mati satu-satu": mekaniknya hold-and-release seperti slot.
 - Pecahnya bola harus immersive, bukan sekadar hilang.
 - Bola kaca tanpa alas.
 
+## Revisi tahap 2 ketiga (feedback pemilik, 4 Des 2026)
+
+Menggantikan pecahan kaca dan kado terbang: saat dilepas, bola langsung hilang dan yang tersisa adalah gema berlapis yang immersive.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

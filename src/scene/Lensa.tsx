@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { useEffect, useMemo } from 'react'
 import { MathUtils, Uniform, Vector2, Vector3 } from 'three'
+import { ECHO_LIFE, ECHOES } from '../lib/echo'
 import { live, ORB_RADIUS } from './ritualState'
 
 /*
@@ -16,6 +17,9 @@ const fragmentShader = /* glsl */ `
   uniform float dream;
   uniform float seconds;
   uniform float wave;
+  uniform float fullRadius;
+  uniform float echoAt[ECHO_COUNT];
+  uniform float echoStrength[ECHO_COUNT];
 
   float lensHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -28,14 +32,40 @@ const fragmentShader = /* glsl */ `
     vec2 away = uv - 0.5;
     at += dream * 0.0032 * vec2(sin(uv.y * 17.0 + seconds * 1.7), cos(uv.x * 13.0 + seconds * 1.4)) * smoothstep(0.05, 0.5, length(away * aspect));
 
-    // The shockwave: a ring of bent air racing outward from where the globe was.
-    float shock = 0.0;
-    if (wave >= 0.0 && wave < 1.1) {
-      vec2 fromBurst = (uv - orbCenter) * aspect;
-      float reach = length(fromBurst);
-      float front = 1.35 * (1.0 - exp(-wave * 2.6));
-      shock = exp(-pow((reach - front) * 17.0, 2.0)) * (1.0 - wave / 1.1);
-      at -= normalize(fromBurst + 1e-5) * shock * 0.055 / aspect;
+    // Echoes of the globe: shells of the same shape ringing outward, each bending the air.
+    vec3 shellColor = vec3(0.0);
+    float ghostLine = 0.0;
+    float glint = 0.0;
+    float ghosting = 0.0;
+    if (wave >= 0.0) {
+      vec2 fromOrb = (uv - orbCenter) * aspect;
+      float reach = length(fromOrb);
+      vec2 outward = fromOrb / max(reach, 1e-5);
+      for (int i = 0; i < ECHO_COUNT; i++) {
+        float age = wave - echoAt[i];
+        if (age < 0.0 || age > ECHO_LIFE) continue;
+        float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.6);
+        // Same curve as echoRadius() in lib/echo.ts.
+        float radius = fullRadius * (1.0 + 7.0 * (1.0 - exp(-age * 1.9)));
+        // The shell wobbles like something liquid, so it never reads as a drawn circle.
+        float angle = atan(outward.y, outward.x);
+        float ripple = 0.022 * sin(angle * 3.0 + float(i) * 2.1 + age * 7.0) + 0.012 * sin(angle * 7.0 - age * 11.0);
+        float x = reach / radius * (1.0 + ripple * (0.4 + age));
+        float thick = 0.1 + age * 0.04;
+        float band = exp(-pow((x - 1.0) / thick, 2.0));
+        at -= outward / aspect * band * fade * 0.06;
+        // Light catches it unevenly: strongest up-left and, weaker, down-right.
+        float lit = 0.22 + 0.9 * pow(max(dot(outward, vec2(-0.62, 0.78)), 0.0), 2.0) + 0.45 * pow(max(dot(outward, vec2(0.66, -0.75)), 0.0), 4.0);
+        float face = (1.0 - step(1.0, x)) * pow(x, 5.0) * 0.12;
+        for (int c = 0; c < 3; c++) {
+          // Each colour at a slightly different radius, as glass splits light.
+          float edge = exp(-pow((x - 1.0 - (float(c) - 1.0) * 0.022) / (thick * 0.2), 2.0));
+          shellColor[c] += (edge * lit + band * 0.1 * lit + face) * fade;
+        }
+        ghostLine += exp(-pow((x - 1.0 + thick * 0.6) / (thick * 0.4), 2.0)) * fade * lit;
+        glint += band * fade;
+        ghosting += fade * exp(-age * 2.4);
+      }
     }
 
     vec2 q = (at - orbCenter) * aspect / max(orbRadius, 1e-4);
@@ -54,7 +84,7 @@ const fragmentShader = /* glsl */ `
         color[c] = texture2D(inputBuffer, from)[c];
       }
     } else {
-      vec2 split = away * length(away) * 0.016 * dream + normalize(away + 1e-5) * shock * 0.012;
+      vec2 split = away * length(away) * 0.016 * dream + normalize(away + 1e-5) * glint * 0.011;
       color = vec3(
         texture2D(inputBuffer, at + split).r,
         texture2D(inputBuffer, at).g,
@@ -116,12 +146,20 @@ const fragmentShader = /* glsl */ `
     }
     // The bright edge of the shock, and the blink of the break itself.
     if (wave >= 0.0) {
-      // After the blink the night drops darker for a beat, so the flying glass burns against it.
-      float dip = smoothstep(0.05, 0.2, wave) * (1.0 - smoothstep(0.7, 1.7, wave));
+      // The whole picture doubles outward from where it was, like a sound repeating.
+      if (ghosting > 0.01) {
+        float amount = min(ghosting, 1.2);
+        vec3 near1 = texture2D(inputBuffer, orbCenter + (at - orbCenter) / (1.0 + amount * 0.06)).rgb;
+        vec3 near2 = texture2D(inputBuffer, orbCenter + (at - orbCenter) / (1.0 + amount * 0.14)).rgb;
+        color = mix(color, (color + near1 + near2) / 3.0, min(1.0, amount));
+      }
+      // The night drops darker for a beat, so the rings glow against it.
+      float dip = smoothstep(0.0, 0.1, wave) * (1.0 - smoothstep(0.9, 2.2, wave));
       color *= 1.0 - 0.45 * dip * (1.0 - smoothstep(0.7, 1.6, dot(color, vec3(0.33))));
-      color += vec3(1.0, 0.9, 0.74) * exp(-wave * 16.0) * 0.22;
+      color *= 1.0 - min(0.35, ghostLine * 0.3);
+      color += vec3(0.78, 0.86, 1.0) * shellColor * 0.62 + vec3(1.0, 0.82, 0.66) * glint * 0.04;
+      color += vec3(1.0, 0.92, 0.82) * exp(-wave * 18.0) * 0.1;
     }
-    color += vec3(1.0, 0.86, 0.68) * shock * 0.2;
     outputColor = vec4(color, inputColor.a);
   }
 `
@@ -131,7 +169,13 @@ class LensEffect extends Effect {
     super('LensEffect', fragmentShader, {
       attributes: EffectAttribute.CONVOLUTION,
       blendFunction: BlendFunction.NORMAL,
+      defines: new Map([
+        ['ECHO_COUNT', String(ECHOES.length)],
+        ['ECHO_LIFE', ECHO_LIFE.toFixed(2)],
+      ]),
       uniforms: new Map<string, Uniform>([
+        ['echoAt', new Uniform(ECHOES.map((echo) => echo.at))],
+        ['echoStrength', new Uniform(ECHOES.map((echo) => echo.strength))],
         ['orbCenter', new Uniform(new Vector2())],
         ['orbRadius', new Uniform(0)],
         ['glass', new Uniform(1)],
@@ -139,6 +183,7 @@ class LensEffect extends Effect {
         ['dream', new Uniform(0)],
         ['seconds', new Uniform(0)],
         ['wave', new Uniform(-1)],
+        ['fullRadius', new Uniform(0)],
       ]),
     })
   }
@@ -155,9 +200,12 @@ export function Lensa() {
     camera.updateMatrixWorld()
     scratch.centre.copy(live.orb).project(camera)
     // A point one radius to the camera's right gives the size on screen.
-    scratch.edge.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(ORB_RADIUS * live.orbSize).add(live.orb).project(camera)
+    scratch.edge.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(ORB_RADIUS).add(live.orb).project(camera)
     set('orbCenter').value.set((scratch.centre.x + 1) / 2, (scratch.centre.y + 1) / 2)
-    set('orbRadius').value = (Math.abs(scratch.edge.x - scratch.centre.x) / 2) * (state.size.width / state.size.height)
+    // Full size for the echoes, which outlive the globe; the glass itself follows its current size.
+    const full = (Math.abs(scratch.edge.x - scratch.centre.x) / 2) * (state.size.width / state.size.height)
+    set('fullRadius').value = full
+    set('orbRadius').value = full * live.orbSize
     set('glass').value = Math.min(1, live.orbSize)
 
     const { phase, charge } = live.ritual
