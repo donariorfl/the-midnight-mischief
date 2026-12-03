@@ -1,0 +1,99 @@
+# Blind Box: Bola Salju (design)
+
+Tanggal: 3 Des 2026. Status: disetujui 3 Des 2026, boleh diubah sambil jalan.
+
+Tanda **(usulan)** = isian Claude yang belum dikonfirmasi. Silakan coret atau ubah.
+
+## Niat
+
+Entry desain kuartalan kantor, edisi Christmas, brief "Blind Box": site berbasis randomness.
+Pesan: kita tidak pernah tahu tahun depan akan membawa apa.
+Berhasil kalau orang kantor impressed. Targetnya craft level Awwwards, interaktif, dan live.
+
+## Pengalaman
+
+1. Masuk ke lembah cekung tertutup salju, malam hari dengan bulan **(usulan)**. Salju turun. Cahaya mengikuti cursor (di HP: jari).
+2. Di tengah ada satu bola kaca berisi salju. **(usulan: satu bola, bukan banyak)**
+3. Bola di-grab, terangkat, kamera mendekat.
+4. Bola dikocok, salju di dalamnya mengamuk.
+5. Saat reda, muncul dunia kecil yang tadinya tidak ada. **(usulan)**
+6. Satu rekomendasi lagu muncul dan diputar. Tidak harus lagu Natal, cukup terasa Natal.
+7. Lembah berubah warna mengikuti lagu, lalu ada tombol share. **(usulan)**
+8. Kocok lagi untuk dunia dan lagu lain. **(usulan)**
+
+## Goals
+
+- Terasa berada di sebuah tempat, bukan membuka halaman.
+- Bola enak dipegang dan dikocok, tanpa perlu instruksi panjang.
+- Hasil tiap orang terasa acak dan layak diceritakan.
+- Jalan baik di laptop dan HP. **(usulan: HP boleh versi efek lebih ringan)**
+
+## Non-goals
+
+- Tidak ada banyak mini game, login, atau akun.
+- Tidak mengambil data Spotify pengunjung.
+- Tidak memakai gimmick dua device.
+
+## Anti-goals (gagal walau jalan)
+
+- Terlihat seperti template 3D atau demo teknis.
+- Orang harus baca penjelasan untuk tahu harus ngapain.
+- Loading terlalu lama sampai ditinggal.
+- Patah-patah di HP kelas menengah.
+
+## Batasan
+
+- Live akhir Desember 2026. **(usulan: target internal 23 Des, sebelum libur)**
+- Pemilik proyek tidak bisa Blender. Semua kerja Blender dikerjakan Claude.
+- Generate aset AI memakai kredit akun pemilik, jadi selalu tanya dulu.
+
+## Referensi
+
+orchestrated.nl. Yang diambil: lembah cekung, satu objek utama yang interaktif, suasana immersive, cahaya mengikuti cursor. Bukan untuk ditiru bentuk atau warnanya.
+
+## Approaches
+
+| Cara | Plus | Minus |
+|---|---|---|
+| **A. Full 3D real-time** (dipilih) | Paling immersive, grab dan kocok terasa asli | Paling banyak kerja, HP lemah perlu versi ringan |
+| B. 2.5D | Cantik, ringan, cepat | Kamera hampir tidak bisa bergerak |
+| C. Spline | Cepat, bisa diedit tanpa kode | Kaca, salju, dan fisika kocok sulit dibuat mewah |
+
+A dipilih karena inti karyanya adalah bola yang bisa dipegang di tempat yang terasa nyata.
+
+## Cara bikin
+
+- Web: Three.js dengan React Three Fiber. **(usulan)**
+- Blender 5.2 lewat add-on MCP (localhost:9876): lembah, bola, bake cahaya, export glTF.
+- Cahaya lingkungan di-bake. Yang live: bola, salju, cahaya cursor.
+- Lagu: embed Spotify, dikurasi manual. **(usulan)** Pengunjung tanpa login hanya dapat cuplikan.
+- Isi bola: 5 dunia, tiap dunia boleh punya beberapa lagu. **(usulan)**
+- Hosting: Vercel. **(usulan)** Deploy hanya setelah disetujui.
+
+## Urutan kerja
+
+1. **Surface salju (lembah)** di Blender, lalu tampil di browser dengan salju turun dan cahaya cursor.
+2. Bola kaca: grab dan kocok. Ini bagian paling berisiko, jadi tidak boleh ditunda lebih jauh.
+3. Satu dunia penuh sampai lagu diputar, dari awal sampai akhir.
+4. Empat dunia sisanya.
+5. Suara, loading, share, versi HP, poles.
+
+Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menunjuk yang jelek.
+
+## Selesai tahap 1 kalau
+
+- Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.
+- Salju turun dan cahaya mengikuti cursor dengan mulus di laptop.
+- Pemilik proyek bilang mood-nya sudah kena.
+
+## Belum diputuskan (tidak menghambat tahap 1)
+
+- Daftar lagu: siapa yang pilih dan berapa banyak.
+- Nama atau logo kantor perlu tampil atau tidak.
+- Bahasa teks di site.
+- Ada wejangan pendek bersama lagunya atau tidak.
+- Judul karya.
+
+## Diserahkan ke builder
+
+Bentuk detail lembah, palet, shader, kamera, dan transisi, selama sesuai niat di atas.
