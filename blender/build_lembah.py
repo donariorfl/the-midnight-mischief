@@ -88,7 +88,7 @@ def snow_material():
 
     coords = nodes.new("ShaderNodeTexCoord")
     bumps = []
-    for scale, strength, distance in [(0.35, 0.5, 0.6), (2.5, 0.25, 0.12)]:
+    for scale, strength, distance in [(0.35, 0.7, 0.9), (2.5, 0.18, 0.1)]:
         noise = nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = scale
         noise.inputs["Detail"].default_value = 5.0
@@ -107,18 +107,18 @@ def snow_material():
 def light(scene):
     sun = bpy.data.lights.new("Bulan", "SUN")
     sun.color = (0.55, 0.68, 1.0)
-    sun.energy = 1.6
+    sun.energy = 2.2
     sun.angle = math.radians(2.0)
     moon = bpy.data.objects.new("Bulan", sun)
     # Low moon, upper left and behind the valley, so drifts cast long soft shadows.
-    moon.rotation_euler = Vector((0.55, -0.7, -0.45)).to_track_quat("-Z", "Y").to_euler()
+    moon.rotation_euler = Vector((0.5, -0.45, -0.66)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(moon)
 
     world = bpy.data.worlds.get("MalamBiru") or bpy.data.worlds.new("MalamBiru")
     world.use_nodes = True
     background = world.node_tree.nodes["Background"]
-    background.inputs["Color"].default_value = (0.045, 0.08, 0.17, 1.0)
-    background.inputs["Strength"].default_value = 1.0
+    background.inputs["Color"].default_value = (0.05, 0.095, 0.21, 1.0)
+    background.inputs["Strength"].default_value = 0.9
     scene.world = world
 
 
@@ -127,9 +127,9 @@ def camera(scene):
     data.angle_y = math.radians(40)
     data.sensor_fit = "VERTICAL"
     cam = bpy.data.objects.new("Preview", data)
-    # Same view as the web camera: three.js [0, 5, 10] looking at [0, 3, 0].
-    cam.location = (0.0, -10.0, 5.0)
-    cam.rotation_euler = (Vector((0.0, 0.0, 3.0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    # Same view as the web camera: three.js [0, 5.5, 12] looking at [0, 2, 0].
+    cam.location = (0.0, -12.0, 5.5)
+    cam.rotation_euler = (Vector((0.0, 0.0, 2.0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(cam)
     scene.camera = cam
 
@@ -145,7 +145,8 @@ def bake(scene, obj, material):
     nodes.active = target
 
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 96
+    scene.cycles.samples = 48
+    scene.cycles.device = "GPU"
     for other in scene.collection.all_objects:
         other.select_set(False)
     obj.select_set(True)
@@ -182,7 +183,7 @@ def main():
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = 1440, 900
     scene.render.filepath = str(HERE / "preview.png")
-    scene.cycles.samples = 32
+    scene.cycles.samples = 16
     bpy.ops.render.render(write_still=True)
 
     glb = ROOT / "public" / "models" / "lembah.glb"

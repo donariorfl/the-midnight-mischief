@@ -4,8 +4,11 @@ import math
 
 FLAT_RADIUS = 3.0
 RIM_RADIUS = 18.0
-RIM_HEIGHT = 5.0
-DRIFT_HEIGHT = 0.35
+SIDE_HEIGHT = 5.5
+BACK_HEIGHT = 2.4
+FRONT_HEIGHT = 1.2
+SIDE_RADIUS = 14.0
+DRIFT_HEIGHT = 0.6
 
 
 def _smoothstep(edge0, edge1, value):
@@ -26,6 +29,10 @@ def height(x, y):
     r = math.hypot(x, y)
     if r <= FLAT_RADIUS:
         return 0.0
-    rim = RIM_HEIGHT * _smoothstep(FLAT_RADIUS, RIM_RADIUS, r)
+    # +y is away from the camera. Sides climb sooner and higher than back and front.
+    side = (x / r) ** 2
+    low = BACK_HEIGHT if y > 0 else FRONT_HEIGHT
+    reach = RIM_RADIUS + (SIDE_RADIUS - RIM_RADIUS) * side
+    rim = (low + (SIDE_HEIGHT - low) * side) * _smoothstep(FLAT_RADIUS, reach, r)
     drift = DRIFT_HEIGHT * _smoothstep(FLAT_RADIUS, 8.0, r) * _drifts(x, y)
     return rim + drift

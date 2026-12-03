@@ -20,7 +20,7 @@ const skyShader = {
     uniform vec3 zenith;
     varying vec3 vDirection;
     void main() {
-      float t = smoothstep(0.0, 0.35, vDirection.y);
+      float t = smoothstep(-0.14, 0.1, vDirection.y);
       gl_FragColor = vec4(mix(horizon, zenith, t), 1.0);
       #include <colorspace_fragment>
     }
@@ -47,16 +47,16 @@ export function Langit() {
 
   // Keep the moon in the upper left on any screen shape.
   const halfHorizontal = Math.tan((camera.fov * Math.PI) / 360) * (width / height)
-  const x = -MOON_DISTANCE * halfHorizontal * 0.62
+  const x = -MOON_DISTANCE * halfHorizontal * 0.55
 
   return (
     <>
-      <fog attach="fog" args={[HORIZON, 16, 40]} />
+      <fog attach="fog" args={[HORIZON, 17, 38]} />
       <mesh scale={100} renderOrder={-1}>
         <sphereGeometry args={[1, 32, 16]} />
         <shaderMaterial {...skyShader} side={BackSide} depthWrite={false} />
       </mesh>
-      <group position={[x, 10, 10 - MOON_DISTANCE]}>
+      <group position={[x, 5, 12 - MOON_DISTANCE]}>
         <mesh>
           <circleGeometry args={[1.5, 48]} />
           <meshBasicMaterial color="#eef4ff" fog={false} toneMapped={false} />

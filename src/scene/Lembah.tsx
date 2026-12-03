@@ -13,8 +13,9 @@ export function Lembah() {
     return {
       geometry: mesh.geometry,
       material: new MeshStandardMaterial({
-        color: '#8f9bb5',
-        emissive: '#ffffff',
+        color: '#a9b4cc',
+        // Dims the bake to night level so the live light stands out.
+        emissive: '#66789f',
         emissiveMap: baked,
         roughness: 0.85,
       }),

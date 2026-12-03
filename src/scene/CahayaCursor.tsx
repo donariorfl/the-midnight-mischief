@@ -4,7 +4,7 @@ import { MathUtils, PointLight } from 'three'
 import { pointerToLight } from '../lib/pointer'
 
 /** The terrain rises away from the centre, so the light rides above it. */
-const lift = (x: number, z: number) => 4 * MathUtils.smoothstep(Math.hypot(x, z), 3, 18)
+const lift = (x: number, z: number) => 4 * MathUtils.smoothstep(Math.hypot(x, z), 3, 16)
 
 export function CahayaCursor() {
   const light = useRef<PointLight>(null)
@@ -34,5 +34,5 @@ export function CahayaCursor() {
     position.y = target.y + lift(position.x, position.z)
   })
 
-  return <pointLight ref={light} position={[0, 2.5, 0]} color="#ffd9a8" intensity={38} distance={16} decay={1.8} />
+  return <pointLight ref={light} position={[0, 2.5, 0]} color="#ffb264" intensity={34} distance={16} decay={1.8} />
 }

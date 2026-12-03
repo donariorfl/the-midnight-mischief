@@ -19,7 +19,7 @@ function Kamera() {
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return
     camera.fov = cameraFov(width / height)
-    camera.lookAt(0, 3, 0)
+    camera.lookAt(0, 2, 0)
     camera.updateProjectionMatrix()
   }, [camera, width, height])
   return null
@@ -47,7 +47,7 @@ export default function App() {
     <LoadBoundary fallback={<p className="notice">Gagal memuat lembah. Coba muat ulang.</p>}>
       <Canvas
         dpr={[1, quality.maxDpr]}
-        camera={{ position: [0, 5, 10], fov: 40 }}
+        camera={{ position: [0, 5.5, 12], fov: 40 }}
         gl={{ toneMapping: NoToneMapping }}
       >
         <Kamera />
