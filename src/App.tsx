@@ -1,9 +1,13 @@
+import { useProgress } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useState } from 'react'
-import { PerspectiveCamera } from 'three'
+import { Suspense, useEffect, useState } from 'react'
+import { NoToneMapping, PerspectiveCamera } from 'three'
 import { cameraFov } from './lib/camera'
 import { pickQuality } from './lib/quality'
 import { hasWebGL } from './lib/webgl'
+import { LoadBoundary } from './LoadBoundary'
+import { Langit } from './scene/Langit'
+import { Lembah } from './scene/Lembah'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
 
@@ -13,10 +17,15 @@ function Kamera() {
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return
     camera.fov = cameraFov(width / height)
-    camera.lookAt(0, 1, 0)
+    camera.lookAt(0, 3, 0)
     camera.updateProjectionMatrix()
   }, [camera, width, height])
   return null
+}
+
+function Memuat() {
+  const { active, progress } = useProgress()
+  return active ? <p className="notice">{Math.round(progress)}%</p> : null
 }
 
 export default function App() {
@@ -33,9 +42,19 @@ export default function App() {
   }
 
   return (
-    <Canvas dpr={[1, quality.maxDpr]} camera={{ position: [0, 4.5, 14], fov: 40 }}>
-      <color attach="background" args={['#060a14']} />
-      <Kamera />
-    </Canvas>
+    <LoadBoundary fallback={<p className="notice">Gagal memuat lembah. Coba muat ulang.</p>}>
+      <Canvas
+        dpr={[1, quality.maxDpr]}
+        camera={{ position: [0, 5, 10], fov: 40 }}
+        gl={{ toneMapping: NoToneMapping }}
+      >
+        <Kamera />
+        <Langit />
+        <Suspense fallback={null}>
+          <Lembah />
+        </Suspense>
+      </Canvas>
+      <Memuat />
+    </LoadBoundary>
   )
 }
