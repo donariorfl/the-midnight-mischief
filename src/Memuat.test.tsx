@@ -11,13 +11,13 @@ afterEach(() => {
 
 test('shows a label that does not look frozen while loading', () => {
   render(<Memuat active />)
-  expect(screen.getByText('Memuat lembah…')).toBeTruthy()
+  expect(screen.getByText('Loading the valley…')).toBeTruthy()
   expect(screen.queryByText(/%/)).toBeNull()
 })
 test('offers a reload when loading stalls', () => {
   render(<Memuat active />)
   act(() => vi.advanceTimersByTime(30_000))
-  expect(screen.getByText('Gagal memuat lembah. Coba muat ulang.')).toBeTruthy()
+  expect(screen.getByText('The valley failed to load. Try reloading.')).toBeTruthy()
 })
 test('renders nothing once loaded', () => {
   const { container } = render(<Memuat active={false} />)

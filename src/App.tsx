@@ -14,9 +14,11 @@ import { CahayaCursor } from './scene/CahayaCursor'
 import { Fokus } from './scene/Fokus'
 import { Kamera } from './scene/Kamera'
 import { Langit } from './scene/Langit'
+import { Lensa } from './scene/Lensa'
 import { Lembah } from './scene/Lembah'
 import { Mercusuar } from './scene/Mercusuar'
 import { OklusiSorot } from './scene/OklusiSorot'
+import { Pusaran } from './scene/Pusaran'
 import { Ritual } from './scene/Ritual'
 import { Salju } from './scene/Salju'
 import { Sorot } from './scene/Sorot'
@@ -42,11 +44,11 @@ export default function App() {
   const [dpr, setDpr] = useState(() => Math.min(quality.maxDpr, 1.5))
 
   if (!supported) {
-    return <p className="notice">Browser ini belum bisa menampilkan 3D. Coba buka di Chrome atau Safari terbaru.</p>
+    return <p className="notice">This browser cannot show 3D yet. Try the latest Chrome or Safari.</p>
   }
 
   return (
-    <LoadBoundary fallback={<p className="notice">Gagal memuat lembah. Coba muat ulang.</p>}>
+    <LoadBoundary fallback={<p className="notice">The valley failed to load. Try reloading.</p>}>
       <Canvas
         onContextMenu={(event) => event.preventDefault()}
         dpr={Math.min(dpr, window.devicePixelRatio)}
@@ -70,10 +72,12 @@ export default function App() {
           <Lembah />
           <Mercusuar />
           <Bola />
+          <Pusaran />
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}
           <Sorot steps={quality.effects ? 28 : 14} />
+          <Lensa />
           <Bloom mipmapBlur luminanceThreshold={0.8} intensity={quality.effects ? 0.8 : 0.5} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           <Vignette offset={0.25} darkness={0.65} />

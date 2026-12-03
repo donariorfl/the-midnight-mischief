@@ -172,7 +172,7 @@ export function Sorot({ steps }: { steps: number }) {
     set('lampDistance').value = scratch.toCamera.length()
     const toCamera = scratch.toCamera.setY(0).normalize().toArray()
     // Spinning fast, each pass flashes more gently.
-    set('flare').value = (1 - live.ritual.charge * 0.55) * Math.max(
+    set('flare').value = (1 - live.ritual.charge * 0.35) * Math.max(
       beamFlare(beamUniforms.beamAxisA.value.toArray(), toCamera, tune.tajam),
       beamFlare(beamUniforms.beamAxisB.value.toArray(), toCamera, tune.tajam),
     )

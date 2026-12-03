@@ -128,6 +128,16 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 - Mercusuar makin cepat sampai maksimal 5x (2,2 detik per putaran).
 - Dilepas sebelum penuh: kembali tenang. Dilepas saat penuh: ledakan cahaya (rolling slot menyusul di tahap berikutnya).
 
+## Revisi tahap 2 (feedback pemilik, 4 Des 2026)
+
+Menggantikan "lampu mati satu-satu": mekaniknya hold-and-release seperti slot.
+
+- Ditahan: desa gelap, cahaya meloncat antar rumah, makin cepat. Dilepas: mengerem lalu terkunci di satu rumah.
+- Percepatan mercusuar dan salju yang tersedot harus benar-benar terasa.
+- Bola harus terasa kaca sungguhan; tertarik halus ke cursor.
+- Ada efek dreamy (shader) selama ditahan.
+- Semua tulisan di site berbahasa Inggris.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

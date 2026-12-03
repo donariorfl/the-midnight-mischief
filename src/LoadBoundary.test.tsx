@@ -5,7 +5,7 @@ import { LoadBoundary } from './LoadBoundary'
 
 afterEach(cleanup)
 
-const fallback = <p>Gagal memuat lembah. Coba muat ulang.</p>
+const fallback = <p>The valley failed to load. Try reloading.</p>
 
 function Broken(): never {
   throw new Error('model missing')
@@ -14,12 +14,12 @@ function Broken(): never {
 test('shows the message when loading fails', () => {
   const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
   render(<LoadBoundary fallback={fallback}><Broken /></LoadBoundary>)
-  expect(screen.getByText('Gagal memuat lembah. Coba muat ulang.')).toBeTruthy()
+  expect(screen.getByText('The valley failed to load. Try reloading.')).toBeTruthy()
   silence.mockRestore()
 })
 
 test('renders healthy children untouched', () => {
   render(<LoadBoundary fallback={fallback}><p>lembah</p></LoadBoundary>)
   expect(screen.getByText('lembah')).toBeTruthy()
-  expect(screen.queryByText('Gagal memuat lembah. Coba muat ulang.')).toBeNull()
+  expect(screen.queryByText('The valley failed to load. Try reloading.')).toBeNull()
 })

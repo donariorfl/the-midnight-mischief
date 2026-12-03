@@ -8,14 +8,16 @@ import {
   Object3D,
   PlaneGeometry,
   ShaderMaterial,
+  Sprite,
+  SpriteMaterial,
+  Vector3,
   UniformsLib,
   UniformsUtils,
 } from 'three'
 import windowData from '../data/windows.json'
-import { darkHouses } from '../lib/ritual'
 import { windowLevel } from '../lib/windows'
-import { HOUSE_IDS } from './Ritual'
-import { live } from './ritualState'
+import { HOUSE_IDS, live, rolling } from './ritualState'
+import { radialTexture } from './stage'
 import { stretchOf, villageLight } from './contact'
 import { moonDirection } from './materials'
 
@@ -117,6 +119,23 @@ export function Jendela() {
   const glass = useRef<InstancedMesh>(null)
   const halo = useRef<InstancedMesh>(null)
   const levels = useMemo(() => new Float32Array(panes.length), [])
+  const beacon = useRef<Sprite>(null)
+  const flare = useMemo(
+    () => radialTexture([[0, 'rgba(255,214,150,0.9)'], [0.35, 'rgba(255,160,70,0.35)'], [1, 'rgba(255,140,50,0)']]),
+    [],
+  )
+  // The middle of each house, from its windows, pulled a little toward the camera.
+  const centres = useMemo(
+    () =>
+      new Map(
+        HOUSE_IDS.map((id) => {
+          const own = panes.filter((pane) => pane[8] === id)
+          const mean = (axis: number) => own.reduce((sum, pane) => sum + pane[axis], 0) / own.length
+          return [id, new Vector3(mean(0), mean(1), mean(2) + 0.9)]
+        }),
+      ),
+    [],
+  )
   const houseLight = useMemo(() => new Map(HOUSE_IDS.map((id) => [id, 1])), [])
 
   const { paneGeometry, haloGeometry, paneMaterial, haloMaterial } = useMemo(() => {
@@ -155,15 +174,27 @@ export function Jendela() {
 
   useFrame((state, dt) => {
     const time = state.clock.elapsedTime
-    // Whole houses go dark, one after another, while the globe is held.
-    const dark = darkHouses(live.ritual.charge, HOUSE_IDS.length)
-    HOUSE_IDS.forEach((id, i) => {
-      const target = (live.order[i] ?? i) < dark ? 0 : 1
-      houseLight.set(id, MathUtils.damp(houseLight.get(id)!, target, 14, Math.min(dt, 0.05)))
-    })
+    const step = Math.min(dt, 0.05)
+    // While rolling the whole village is dark except the one house the light is on.
+    const spinning = rolling()
+    const chosen = HOUSE_IDS[live.ritual.lit]
+    for (const id of HOUSE_IDS) {
+      const target = !spinning ? 1 : id === chosen ? 1.45 : 0
+      const now = houseLight.get(id)!
+      // Snaps on, lingers a moment going off: that trail is what makes it read as movement.
+      houseLight.set(id, MathUtils.damp(now, target, target > now ? 30 : 11, step))
+    }
     panes.forEach((pane, i) => {
       levels[i] = windowLevel(time, pane[7]) * houseLight.get(pane[8])!
     })
+    const glow = beacon.current
+    if (glow) {
+      const centre = chosen === undefined ? undefined : centres.get(chosen)
+      if (spinning && centre) glow.position.copy(centre)
+      const material = glow.material as SpriteMaterial
+      material.opacity = MathUtils.damp(material.opacity, spinning && centre ? (live.ritual.phase === 'locked' ? 0.85 + 0.15 * Math.sin(time * 5) : 0.85) : 0, 18, step)
+      glow.scale.setScalar(live.ritual.phase === 'locked' ? 5 : 3.8)
+    }
     paneGeometry.attributes.level.needsUpdate = true
     haloGeometry.attributes.level.needsUpdate = true
     const sum = [0, 0, 0]
@@ -180,6 +211,9 @@ export function Jendela() {
     <>
       <instancedMesh ref={glass} args={[paneGeometry, paneMaterial, panes.length]} />
       <instancedMesh ref={halo} args={[haloGeometry, haloMaterial, panes.length]} />
+      <sprite ref={beacon}>
+        <spriteMaterial map={flare} opacity={0} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </sprite>
     </>
   )
 }

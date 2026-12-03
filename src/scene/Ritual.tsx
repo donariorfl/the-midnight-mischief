@@ -1,10 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
-import windowData from '../data/windows.json'
-import { shuffledOrder, stepRitual } from '../lib/ritual'
-import { live, orbUniforms } from './ritualState'
-
-export const HOUSE_IDS = [...new Set((windowData as number[][]).map((row) => row[8]))]
+import { stepRitual } from '../lib/ritual'
+import { HOUSE_IDS, live, orbUniforms } from './ritualState'
 
 /** Advances the ritual and listens for letting go. Mounted first so the rest sees this frame's state. */
 export function Ritual() {
@@ -32,15 +29,12 @@ export function Ritual() {
   }, [])
 
   useFrame((_, dt) => {
-    const before = live.ritual
-    live.ritual = stepRitual(before, live.held, dt)
-    if (before.phase === 'idle' && live.ritual.phase === 'charging') {
-      live.order = shuffledOrder(HOUSE_IDS.length, Math.random)
-    }
+    live.ritual = stepRitual(live.ritual, live.held, dt, { houses: HOUSE_IDS.length, random: Math.random, calm: live.calm })
     const { charge, phase } = live.ritual
-    const pull = phase === 'burst' ? Math.max(0, 1 - live.ritual.since) : charge * charge
+    const pull = phase === 'rolling' || phase === 'draining' ? charge : phase === 'stopping' ? charge * 0.6 : 0
     orbUniforms.orbPull.value = pull
-    orbUniforms.orbSpin.value += Math.min(dt, 0.05) * pull * 3.5
+    orbUniforms.orbSpin.value += Math.min(dt, 0.05) * (0.25 + pull * 0.85)
+    orbUniforms.orbPosition.value.copy(live.orb)
   })
 
   return null

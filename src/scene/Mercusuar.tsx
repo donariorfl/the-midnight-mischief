@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { Color, LatheGeometry, MathUtils, Vector2 } from 'three'
 import { beamAxis, LAMP_HEIGHT, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT, TOWER_SINK } from '../lib/lighthouse'
-import { lighthouseSpeed } from '../lib/ritual'
+import { lighthouseSpeed, MAX_LIGHTHOUSE_SPEED } from '../lib/ritual'
 import { tune } from '../lib/tuning'
 import { beamUniforms, syncTuning } from './beamLight'
 import { type Maps, snowyMaterial, tint, useMaps } from './materials'
@@ -95,9 +95,14 @@ export function Mercusuar() {
   useFrame((_, dt) => {
     const step = Math.min(dt, 0.05)
     // Spins up with the globe, and winds down gently afterwards.
-    speed.current = MathUtils.damp(speed.current, lighthouseSpeed(live.ritual.charge), 2.5, step)
+    speed.current = MathUtils.damp(speed.current, lighthouseSpeed(live.ritual.charge), 7, step)
     angle.current = (angle.current + ((step * speed.current) / tune.putaran) * Math.PI * 2) % (Math.PI * 2)
     syncTuning(tune)
+    // Brighter and tighter as it spins up, so the speed is unmistakable.
+    const drive = (speed.current - 1) / (MAX_LIGHTHOUSE_SPEED - 1)
+    beamUniforms.tuneTerang.value = tune.terang * (1 + drive * 2.2)
+    beamUniforms.tuneLebar.value = tune.lebar * (1 - drive * 0.3)
+    beamUniforms.tuneInti.value = tune.inti * (1 + drive * 1.2)
     beamUniforms.beamOrigin.value.set(x, y + LAMP, z)
     beamUniforms.beamAxisA.value.set(...beamAxis(angle.current, 1, tune.miring))
     beamUniforms.beamAxisB.value.set(...beamAxis(angle.current, -1, tune.miring))

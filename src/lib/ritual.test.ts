@@ -1,59 +1,73 @@
 import { expect, test } from 'vitest'
 import windowData from '../data/windows.json'
-import { BURST_SECONDS, darkHouses, HOLD_SECONDS, idleRitual, lighthouseSpeed, MAX_LIGHTHOUSE_SPEED, shuffledOrder, stepRitual } from './ritual'
+import { HOLD_SECONDS, idleRitual, lighthouseSpeed, LOCK_SECONDS, MAX_LIGHTHOUSE_SPEED, MIN_HOLD_SECONDS, type Ritual, rollRate, stepRitual } from './ritual'
 
-const run = (held: boolean, seconds: number, from = idleRitual()) => {
+let seed = 0.21
+const random = () => (seed = (seed * 9301 + 0.49297) % 1)
+
+/** Runs the ritual and returns the final state plus every time the lit house changed. */
+function run(held: boolean, seconds: number, from: Ritual = idleRitual(), calm = false) {
   let state = from
-  for (let t = 0; t < seconds - 1e-9; t += 0.02) state = stepRitual(state, held, 0.02)
-  return state
+  const jumps: number[] = []
+  for (let t = 0; t < seconds - 1e-9; t += 0.02) {
+    const next = stepRitual(state, held, 0.02, { houses: 11, random, calm })
+    if (next.lit !== state.lit && next.lit >= 0) jumps.push(t)
+    state = next
+  }
+  return { state, jumps }
 }
 
-test('holding charges to full in the hold time and stays full', () => {
-  expect(run(true, HOLD_SECONDS / 2).charge).toBeCloseTo(0.5, 1)
-  const full = run(true, HOLD_SECONDS + 1)
-  expect(full.charge).toBe(1)
-  expect(full.phase).toBe('charging')
+test('holding rolls the light from house to house, faster and faster', () => {
+  const { state, jumps } = run(true, HOLD_SECONDS + 2)
+  expect(state.phase).toBe('rolling')
+  expect(state.charge).toBe(1)
+  const early = jumps.filter((t) => t < 1).length
+  const late = jumps.filter((t) => t >= HOLD_SECONDS + 1).length
+  expect(late).toBeGreaterThan(early * 1.8)
 })
-test('letting go early drains back to idle', () => {
-  const half = run(true, 1.5)
-  const after = run(false, 0.2, half)
+test('a rolling light never stays put on a step', () => {
+  let state = run(true, 0.1).state
+  for (let i = 0; i < 400; i++) {
+    const next = stepRitual(state, true, 0.05, { houses: 11, random, calm: false })
+    if (next.tick < state.tick) expect(next.lit).not.toBe(state.lit)
+    state = next
+  }
+})
+test('letting go slows the light down until it locks on one house', () => {
+  const rolling = run(true, 2.5).state
+  const { state, jumps } = run(false, 4, rolling)
+  expect(state.phase).toBe('locked')
+  expect(state.lit).toBeGreaterThanOrEqual(0)
+  expect(jumps.length).toBeGreaterThanOrEqual(5)
+  const gaps = jumps.slice(1).map((t, i) => t - jumps[i])
+  expect(gaps.at(-1)!).toBeGreaterThan(gaps[0] * 2)
+  expect(state.charge).toBeLessThan(0.2)
+})
+test('the locked house stays, ignores more holding, then the village wakes again', () => {
+  const locked = run(false, 4, run(true, 2).state).state
+  const still = run(true, 1, locked).state
+  expect(still.phase).toBe('locked')
+  expect(still.lit).toBe(locked.lit)
+  expect(run(false, LOCK_SECONDS + 0.5, locked).state).toEqual(idleRitual())
+})
+test('a quick tap cancels instead of spinning', () => {
+  const tapped = run(true, MIN_HOLD_SECONDS / 2).state
+  const after = run(false, 0.05, tapped).state
   expect(after.phase).toBe('draining')
-  expect(after.charge).toBeLessThan(half.charge)
-  expect(run(false, 2, half)).toEqual(idleRitual())
+  expect(run(false, 2, tapped).state).toEqual(idleRitual())
 })
-test('letting go when full bursts, then returns to idle', () => {
-  const full = run(true, HOLD_SECONDS + 0.1)
-  const burst = stepRitual(full, false, 0.02)
-  expect(burst.phase).toBe('burst')
-  // pressing during the burst changes nothing
-  expect(stepRitual(burst, true, 0.02).phase).toBe('burst')
-  expect(run(false, BURST_SECONDS + 0.1, burst)).toEqual(idleRitual())
+test('a long frame cannot skip ahead', () => {
+  expect(stepRitual(idleRitual(), true, 30, { houses: 11, random, calm: false }).charge).toBeLessThan(0.05)
 })
-test('a long frame cannot skip the charge', () => {
-  expect(stepRitual(idleRitual(), true, 30).charge).toBeLessThan(0.05)
+test('rolling stays slow for people who ask for reduced motion', () => {
+  expect(rollRate(1, true)).toBeLessThanOrEqual(3)
+  expect(rollRate(1, false)).toBeGreaterThan(rollRate(0, false) * 2)
+  expect(rollRate(1, false)).toBeLessThanOrEqual(11)
 })
-test('the lighthouse speeds up with the charge, up to a ceiling', () => {
+test('the lighthouse speeds up evenly with the charge, up to a ceiling', () => {
   expect(lighthouseSpeed(0)).toBe(1)
-  expect(lighthouseSpeed(0.5)).toBeGreaterThan(1)
-  expect(lighthouseSpeed(1)).toBe(MAX_LIGHTHOUSE_SPEED)
+  expect(lighthouseSpeed(0.5)).toBeCloseTo((1 + MAX_LIGHTHOUSE_SPEED) / 2)
   expect(lighthouseSpeed(7)).toBe(MAX_LIGHTHOUSE_SPEED)
-})
-test('houses go dark one by one, faster and faster, all of them by full', () => {
-  const counts = Array.from({ length: 101 }, (_, i) => darkHouses(i / 100, 12))
-  expect(counts[0]).toBe(0)
-  expect(counts[100]).toBe(12)
-  counts.reduce((previous, n) => {
-    expect(n).toBeGreaterThanOrEqual(previous)
-    return n
-  })
-  const when = (n: number) => counts.findIndex((c) => c >= n)
-  expect(when(3) - when(2)).toBeGreaterThan(when(11) - when(10))
-})
-test('the order of houses is a shuffle of all of them', () => {
-  let seed = 0.37
-  const order = shuffledOrder(12, () => (seed = (seed * 9301 + 0.49297) % 1))
-  expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i))
-  expect(order).not.toEqual(Array.from({ length: 12 }, (_, i) => i))
 })
 test('every window knows which house it belongs to', () => {
   const houses = new Set((windowData as number[][]).map((row) => row[8]))

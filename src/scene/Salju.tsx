@@ -34,7 +34,7 @@ const vertexShader = /* glsl */ `
       float k = orbPull * exp(-length(away) * 0.045);
       float turn = orbSpin * k + k * 2.5;
       away.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * away.xz;
-      p = orbPosition + away * (1.0 - 0.86 * k);
+      p = orbPosition + away * (1.0 - 0.92 * k);
     }
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     // Flakes inside a beam blaze: this is what makes the light feel like it is around us.

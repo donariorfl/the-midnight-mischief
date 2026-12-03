@@ -16,5 +16,5 @@ export function Memuat({ active }: { active: boolean }) {
   }, [active])
 
   if (!active) return null
-  return <p className="notice">{stalled ? 'Gagal memuat lembah. Coba muat ulang.' : 'Memuat lembah…'}</p>
+  return <p className="notice">{stalled ? 'The valley failed to load. Try reloading.' : 'Loading the valley…'}</p>
 }
