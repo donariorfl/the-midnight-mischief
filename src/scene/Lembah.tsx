@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   DirectionalLight,
   InstancedBufferAttribute,
@@ -12,6 +12,8 @@ import {
   Vector3,
 } from 'three'
 import rockData from '../data/rocks.json'
+import { isDetailed } from '../lib/budget'
+import { contactTexture } from './contact'
 import { Desa } from './Desa'
 import { groundMaterial, type Maps, snowyMaterial, tint, useMaps } from './materials'
 
@@ -22,7 +24,7 @@ function Tanah({ maps }: { maps: Maps }) {
   const { scene } = useGLTF('/models/tanah.glb')
   const model = useMemo(() => {
     const copy = scene.clone(true)
-    const material = groundMaterial(maps)
+    const material = groundMaterial(maps, contactTexture())
     copy.traverse((object) => {
       if (!(object instanceof Mesh)) return
       object.material = material
@@ -35,9 +37,12 @@ function Tanah({ maps }: { maps: Maps }) {
 }
 
 /** All rocks of one scanned shape, drawn in a single call. */
-function Kumpulan({ variant, source, maps }: { variant: number; source: Mesh; maps: Maps }) {
+function Kumpulan({ variant, detailed, source, maps }: { variant: number; detailed: boolean; source: Mesh; maps: Maps }) {
   const mesh = useRef<InstancedMesh>(null)
-  const mine = useMemo(() => rocks.filter((rock) => rock[6] === variant), [variant])
+  const mine = useMemo(
+    () => rocks.filter(([x, , z, size, , , v]) => v === variant && isDetailed(size, x, z) === detailed),
+    [variant, detailed],
+  )
 
   const { geometry, material } = useMemo(() => {
     const scanned = source.material as MeshStandardMaterial
@@ -69,7 +74,8 @@ function Kumpulan({ variant, source, maps }: { variant: number; source: Mesh; ma
     mesh.current.computeBoundingSphere()
   }, [mine, source])
 
-  return <instancedMesh ref={mesh} args={[geometry, material, mine.length]} castShadow receiveShadow />
+  // Pebbles are too small for their live shadows to be seen.
+  return <instancedMesh ref={mesh} args={[geometry, material, mine.length]} castShadow={variant !== 4} receiveShadow />
 }
 
 function Batu({ maps }: { maps: Maps }) {
@@ -77,7 +83,10 @@ function Batu({ maps }: { maps: Maps }) {
   return (
     <>
       {Array.from({ length: VARIANTS }, (_, i) => (
-        <Kumpulan key={i} variant={i} source={nodes[`Batu${i}`] as Mesh} maps={maps} />
+        <Fragment key={i}>
+          <Kumpulan variant={i} detailed source={nodes[`Batu${i}`] as Mesh} maps={maps} />
+          <Kumpulan variant={i} detailed={false} source={nodes[`Batu${i}Jauh`] as Mesh} maps={maps} />
+        </Fragment>
       ))}
     </>
   )

@@ -102,14 +102,15 @@ function patch(shader: WebGLProgramParametersWithUniforms, snow: Maps['salju']) 
 }
 
 /** Snow over scanned gravel, with stones poking through in wind-scoured patches. */
-export function groundMaterial(maps: Maps) {
+export function groundMaterial(maps: Maps, contact: Texture) {
   const material = new MeshStandardMaterial()
   material.onBeforeCompile = (shader) => {
     patch(shader, maps.salju)
+    shader.uniforms.contactMap = { value: contact }
     shader.uniforms.gravelColorMap = { value: maps.kerikil.color }
     shader.uniforms.gravelNormalMap = { value: maps.kerikil.normal }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D gravelColorMap;\nuniform sampler2D gravelNormalMap;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D contactMap;\nuniform sampler2D gravelColorMap;\nuniform sampler2D gravelNormalMap;')
       .replace(
         '#include <normal_fragment_maps>',
         `vec2 ground = vWorld.xz;
@@ -127,6 +128,14 @@ export function groundMaterial(maps: Maps) {
           vec3 rocky = normalize(worldNormal + vec3(g.x, 0.0, -g.y) * 1.3);
           normal = normalize((viewMatrix * vec4(mix(snowy, rocky, exposed), 0.0)).xyz);
         }`,
+      )
+      .replace(
+        '#include <aomap_fragment>',
+        `#include <aomap_fragment>
+        // Painted once instead of ambient occlusion every frame.
+        float occlusion = texture2D(contactMap, vec2(vWorld.x, vWorld.z) / 40.0 + 0.5).r;
+        reflectedLight.indirectDiffuse *= occlusion;
+        reflectedLight.directDiffuse *= mix(1.0, occlusion, 0.55);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -169,7 +178,7 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
         float snow = smoothstep(${fall.from.toFixed(3)}, ${fall.to.toFixed(3)}, settle);
         ${
           fall.drift
-            ? 'snow = max(snow, 1.0 - smoothstep(0.02, 0.13, vWorld.y - vGroundHeight + ragged * 0.3));'
+            ? 'snow = max(snow, 1.0 - smoothstep(0.02, 0.13, vWorld.y - vGroundHeight + ragged * 0.3));\n        diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 0.55, vWorld.y - vGroundHeight));'
             : ''
         }
         // Thin snow lets the stone show through at its edge instead of reading as paint.

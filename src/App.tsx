@@ -1,9 +1,10 @@
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useState } from 'react'
 import { NoToneMapping } from 'three'
+import { nextDpr } from './lib/budget'
 import { pickQuality } from './lib/quality'
 import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
@@ -31,9 +32,8 @@ export default function App() {
     }),
   )
 
-  // Start rich, and step down once if this machine cannot hold a smooth frame rate.
-  const [struggling, setStruggling] = useState(false)
-  const rich = quality.effects && !struggling
+  // Resolution follows what this machine can hold: the cheapest thing to trade, and the least visible.
+  const [dpr, setDpr] = useState(() => Math.min(quality.maxDpr, 1.5))
 
   if (!supported) {
     return <p className="notice">Browser ini belum bisa menampilkan 3D. Coba buka di Chrome atau Safari terbaru.</p>
@@ -42,24 +42,29 @@ export default function App() {
   return (
     <LoadBoundary fallback={<p className="notice">Gagal memuat lembah. Coba muat ulang.</p>}>
       <Canvas
-        dpr={[1, rich ? 1.5 : quality.effects ? 1 : quality.maxDpr]}
+        dpr={Math.min(dpr, window.devicePixelRatio)}
         shadows="percentage"
         camera={{ position: CAMERA, fov: 40 }}
-        gl={{ toneMapping: NoToneMapping }}
+        gl={{ toneMapping: NoToneMapping, antialias: false, stencil: false, powerPreference: 'high-performance' }}
       >
-        <PerformanceMonitor bounds={() => [45, 58]} onDecline={() => setStruggling(true)} />
+        <PerformanceMonitor
+          bounds={() => [48, 58]}
+          onDecline={() => setDpr((current) => nextDpr(current, 'down', 1.75))}
+          onIncline={() => setDpr((current) => nextDpr(current, 'up', Math.min(quality.maxDpr, 1.75)))}
+          flipflops={3}
+        />
         <Kamera />
         <Langit shadowSize={quality.effects ? 4096 : 2048} />
-        <CahayaCursor shadows={rich} />
+        <CahayaCursor shadows={quality.effects} />
         <Salju count={quality.snowCount} />
         <Suspense fallback={null}>
           <Lembah />
         </Suspense>
-        <EffectComposer multisampling={quality.effects ? 2 : 0}>
-          {rich ? <N8AO halfRes quality="performance" aoRadius={0.8} distanceFalloff={0.8} intensity={2.4} /> : <></>}
-          <Bloom mipmapBlur luminanceThreshold={0.8} intensity={rich ? 0.8 : 0.5} />
+        <EffectComposer multisampling={0}>
+          <Bloom mipmapBlur luminanceThreshold={0.8} intensity={quality.effects ? 0.8 : 0.5} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           <Vignette offset={0.25} darkness={0.65} />
+          <SMAA />
         </EffectComposer>
       </Canvas>
       <StatusMuat />

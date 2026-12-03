@@ -139,6 +139,19 @@ def load_rock(scene, index, asset, budget):
     return obj
 
 
+def lighter(scene, obj, budget):
+    """A copy of a rock for the distance, sharing the same material and textures."""
+    copy = obj.copy()
+    copy.data = obj.data.copy()
+    scene.collection.objects.link(copy)
+    modifier = copy.modifiers.new("jauh", "DECIMATE")
+    modifier.ratio = min(1.0, budget / sum(len(p.vertices) - 2 for p in copy.data.polygons))
+    select([copy])
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    copy.name = copy.data.name = f"{obj.name}Jauh"
+    return copy
+
+
 class Builder:
     """Collects faces per material, with world-scaled box-projected UVs."""
 
@@ -266,6 +279,7 @@ def main():
     scene = fresh_scene()
     ground = build_ground(scene)
     rocks = [load_rock(scene, i, asset, budget) for i, (asset, budget) in enumerate(ROCKS)]
+    rocks += [lighter(scene, rock, 80 if i == 4 else 700) for i, rock in enumerate(rocks)]
     builder = Builder()
     for house in village.houses():
         build_house(builder, house)

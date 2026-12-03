@@ -79,7 +79,7 @@ export function Langit({ shadowSize }: { shadowSize: number }) {
   return (
     <>
       <fog attach="fog" args={[HORIZON, 15, 40]} />
-      <mesh scale={100} renderOrder={-1}>
+      <mesh scale={100} renderOrder={1}>
         <sphereGeometry args={[1, 32, 16]} />
         <shaderMaterial
           uniforms={skyUniforms}

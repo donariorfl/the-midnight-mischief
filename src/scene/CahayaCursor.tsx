@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { MathUtils, PointLight, Vector3 } from 'three'
+import { shouldRefreshShadow } from '../lib/budget'
 import { marchRay } from '../lib/ground'
 import { usePointer } from '../lib/pointer'
 import { groundAt } from './stage'
@@ -14,6 +15,9 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
   const camera = useThree((state) => state.camera)
   const target = useMemo(() => new Vector3(0, groundAt(0, 0) + HOVER, 0), [])
   const ray = useMemo(() => new Vector3(), [])
+  const drawnAt = useMemo(() => new Vector3(), [])
+  const framesSince = useRef(0)
+  const warmup = useRef(0)
 
   useFrame((_, dt) => {
     if (!light.current) return
@@ -29,6 +33,15 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
     position.x = MathUtils.damp(position.x, target.x, 5, step)
     position.z = MathUtils.damp(position.z, target.z, 5, step)
     position.y = Math.max(MathUtils.damp(position.y, target.y, 5, step), groundAt(position.x, position.z) + 0.8)
+
+    framesSince.current += 1
+    // A few unconditional redraws while models arrive, then only when the light moves.
+    const arriving = warmup.current < 300 && warmup.current++ % 30 === 0
+    if (arriving || shouldRefreshShadow(position.distanceTo(drawnAt), framesSince.current)) {
+      light.current.shadow.needsUpdate = true
+      drawnAt.copy(position)
+      framesSince.current = 0
+    }
   })
 
   return (
@@ -40,6 +53,7 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
       distance={12}
       decay={1.5}
       castShadow={shadows}
+      shadow-autoUpdate={false}
       shadow-mapSize={[512, 512]}
       shadow-bias={-0.004}
       shadow-normalBias={0.03}
