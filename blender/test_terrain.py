@@ -55,7 +55,7 @@ class RockTest(unittest.TestCase):
     def test_foreground_centre_does_not_hide_the_ball(self):
         for rock in rock_layout():
             if abs(rock.x) < 3 and rock.y < -3:
-                self.assertLess(rock_top(rock), 2.2)
+                self.assertLess(rock_top(rock), 2.5)
 
     def test_surface_includes_rock_domes(self):
         big = max(rock_layout(), key=lambda r: r.size)

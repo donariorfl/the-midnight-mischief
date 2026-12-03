@@ -4,6 +4,8 @@ import math
 import random
 from typing import NamedTuple
 
+from village import houses
+
 FLAT_RADIUS = 3.0
 RIM_RADIUS = 18.0
 SIDE_RADIUS = 14.0
@@ -59,16 +61,22 @@ def height(x, y):
 
 # Hand-placed foreground: a ridge along the bottom of the frame, high in the corners, low in the middle.
 _FOREGROUND = [
-    Rock(-6.4, -5.2, 2.3, 0.72, 0.4, 1),
-    Rock(-4.2, -6.6, 1.6, 0.6, 2.1, 2),
-    Rock(-2.4, -5.0, 1.75, 0.66, 1.2, 3),
-    Rock(0.2, -5.5, 1.5, 0.55, 4.0, 4),
-    Rock(2.3, -5.1, 1.7, 0.62, 5.3, 5),
+    Rock(-6.4, -5.2, 2.5, 0.95, 0.4, 1),
+    Rock(-4.2, -6.2, 1.8, 0.85, 2.1, 2),
+    Rock(-2.4, -5.0, 1.75, 0.88, 1.2, 3),
+    Rock(0.2, -5.5, 1.5, 0.78, 4.0, 4),
+    Rock(2.3, -5.1, 1.7, 0.86, 5.3, 5),
     Rock(-0.9, -6.4, 0.9, 0.6, 2.7, 8),
     Rock(1.4, -6.0, 0.7, 0.7, 0.2, 9),
-    Rock(4.4, -6.4, 1.7, 0.62, 0.9, 6),
-    Rock(6.5, -5.0, 2.5, 0.7, 3.3, 7),
+    Rock(4.4, -6.0, 1.9, 0.85, 0.9, 6),
+    Rock(6.5, -5.0, 2.6, 0.92, 3.3, 7),
 ]
+
+
+def _blocks_village(x, y, size):
+    if y > 8 and -7 < x < 14 and size > 0.75:
+        return True
+    return any(math.hypot(x - h.x, y - h.y) < size + 0.5 * max(h.w, h.d) + 0.25 for h in houses())
 
 
 def _scatter(rng, count, near, far, sizes, squash):
@@ -79,7 +87,7 @@ def _scatter(rng, count, near, far, sizes, squash):
         x, y = radius * math.cos(angle), radius * math.sin(angle)
         size = rng.uniform(*sizes)
         # Keep the ball area clear and leave the foreground to the hand-placed ridge.
-        if radius - size <= FLAT_RADIUS + 0.2 or (y < -3.5 and abs(x) < 8 and size > 0.35):
+        if radius - size <= FLAT_RADIUS + 0.2 or (y < -3.5 and abs(x) < 8 and size > 0.35) or _blocks_village(x, y, size):
             continue
         rocks.append(Rock(x, y, size, rng.uniform(*squash), rng.uniform(0, math.tau), rng.randrange(1, 10_000)))
     return rocks
@@ -91,7 +99,7 @@ def rock_layout():
         _FOREGROUND
         + _scatter(rng, 26, 8.0, 19.0, (0.9, 2.1), (0.45, 0.75))
         + _scatter(rng, 90, 5.0, 19.0, (0.3, 0.75), (0.45, 0.8))
-        + _scatter(rng, 300, 3.4, 17.0, (0.05, 0.2), (0.5, 0.9))
+        + _scatter(rng, 200, 3.4, 17.0, (0.05, 0.2), (0.5, 0.9))
     )
 
 
@@ -121,3 +129,13 @@ def heightmap(size=161, half=HALF):
         for j in range(size)
         for i in range(size)
     ]
+
+
+def rock_instances():
+    """What the web needs to place scanned rocks, in three.js coordinates (y up)."""
+    placed = []
+    for index, rock in enumerate(rock_layout()):
+        variant = 4 if rock.size < 0.3 else (rock.seed + index) % 4
+        ground = height(rock.x, rock.y)
+        placed.append([round(v, 3) for v in (rock.x, ground, -rock.y, rock.size, rock.squash, rock.yaw)] + [variant])
+    return placed

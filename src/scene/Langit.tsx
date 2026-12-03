@@ -2,7 +2,7 @@ import { useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { AdditiveBlending, BackSide, CanvasTexture, Color } from 'three'
 import { cameraFov } from '../lib/camera'
-import { moonDirection } from './salju-material'
+import { moonDirection } from './materials'
 import { CAMERA, radialTexture } from './stage'
 
 export const HORIZON = '#233352'
@@ -59,7 +59,7 @@ function moonTexture() {
   return new CanvasTexture(canvas)
 }
 
-export function Langit() {
+export function Langit({ shadowSize }: { shadowSize: number }) {
   const moon = useMemo(moonTexture, [])
   const halo = useMemo(
     () => radialTexture([[0, 'rgba(200,220,255,0.75)'], [0.18, 'rgba(130,170,255,0.28)'], [1, 'rgba(80,120,220,0)']]),
@@ -100,8 +100,26 @@ export function Langit() {
           <spriteMaterial map={halo} opacity={0.3} blending={AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
         </sprite>
       </group>
-      {/* Live moonlight from behind: catches rock edges and snow relief that the bake cannot. */}
-      <directionalLight position={[position[0], 18, position[2]]} color="#8fb0ff" intensity={0.55} />
+      {/* Key light: low and from the moon's side, so every drift and stone throws a long shadow. */}
+      <directionalLight
+        name="bulan"
+        position={[-14, 17, -5]}
+        color="#a8c2ff"
+        intensity={2.2}
+        castShadow
+        shadow-autoUpdate={false}
+        shadow-mapSize={[shadowSize, shadowSize]}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
+        shadow-camera-near={1}
+        shadow-camera-far={60}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+        shadow-radius={3}
+      />
+      <hemisphereLight args={['#3a5590', '#161c30', 1.35]} />
     </>
   )
 }

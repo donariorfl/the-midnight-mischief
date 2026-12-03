@@ -7,3 +7,4 @@ dist
 __pycache__
 blender/preview.png
 blender/blindbox.blend
+assets-src

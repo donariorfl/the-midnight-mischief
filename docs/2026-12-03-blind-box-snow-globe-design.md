@@ -65,7 +65,8 @@ A dipilih karena inti karyanya adalah bola yang bisa dipegang di tempat yang ter
 
 - Web: Three.js dengan React Three Fiber. **(usulan)**
 - Blender 5.2 lewat add-on MCP (localhost:9876): lembah, bola, bake cahaya, export glTF.
-- Cahaya lingkungan di-bake. Yang live: bola, salju, cahaya cursor.
+- Cahaya semuanya live di browser (PBR, bayangan bulan statis, ambient occlusion). Diubah di revisi kedua: bake tidak bisa mencapai kualitas referensi.
+- Batu dan tekstur: scan CC0 dari Poly Haven (`blender/fetch_assets.py`, lalu `blender/build_lembah.py`).
 - Lagu: embed Spotify, dikurasi manual. **(usulan)** Pengunjung tanpa login hanya dapat cuplikan.
 - Isi bola: 5 dunia, tiap dunia boleh punya beberapa lagu. **(usulan)**
 - Hosting: Vercel. **(usulan)** Deploy hanya setelah disetujui.
@@ -88,6 +89,13 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 - Cahaya cursor punya kedalaman: berjalan di atas permukaan 3D.
 - Kamera miring halus mengikuti cursor (parallax).
 - Cahaya bulan dan salju turun harus immersive, tanpa transisi yang patah.
+
+## Revisi kedua (feedback pemilik, 3 Des 2026)
+
+- Kualitas objek, shader, dan bayangan harus mendekati referensi.
+- Salju di batu harus menyatu, bukan cat putih.
+- Cursor tanpa orb, hanya cahayanya.
+- Desa batu tua di latar belakang; jendela menyala dan mati secara dinamis, pencahayaannya immersive.
 
 ## Selesai tahap 1 kalau
 

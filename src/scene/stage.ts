@@ -3,7 +3,7 @@ import heightData from '../data/height.json'
 import { type HeightMap, sampleHeight } from '../lib/ground'
 
 export const CAMERA: [number, number, number] = [0, 5.5, 12]
-export const TARGET: [number, number, number] = [0, 2.5, 0]
+export const TARGET: [number, number, number] = [0, 2.9, 0]
 
 const map = heightData as HeightMap
 export const groundAt = (x: number, z: number) => sampleHeight(map, x, z)

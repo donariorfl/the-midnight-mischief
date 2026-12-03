@@ -1,50 +1,80 @@
-"""Build, light, bake and export the snow valley. Runs inside Blender via send.py.
+"""Build the ground, the scanned rock library and the village, then export for the web.
 
-Works in its own scene (BlindBox) and leaves every other scene untouched.
+Runs inside Blender via send.py, after fetch_assets.py. Works in its own scene (BlindBox) and
+leaves every other scene untouched. Lighting happens live in the browser, so nothing is baked.
 """
 
 import importlib
 import json
 import math
 import pathlib
-import random
 import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector, noise
+from mathutils import Matrix, Vector
 
 HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
+import village
 import terrain
 
+importlib.reload(village)
 importlib.reload(terrain)
 
 SCENE = "BlindBox"
 RADIUS = 20.0
-RINGS = 220
-SEGMENTS = 256
-BAKE_SIZE = int(globals().get("BAKE", 4096))
+RINGS = 160
+SEGMENTS = 192
+SOURCE = ROOT / "assets-src"
+MODELS = ROOT / "public" / "models"
+TEXTURES = ROOT / "public" / "tex"
+DATA = ROOT / "src" / "data"
+# (source asset, triangle budget). The last one is the pebble.
+ROCKS = [("namaqualand_boulder_05", 3200), ("boulder_01", 3200),
+         ("namaqualand_boulder_04", 3200), ("coast_rocks_05", 4000), ("rock_09", 160)]
+SURFACES = {"snow_02": "salju", "rocks_ground_02": "kerikil", "rustic_stone_wall_02": "dinding0",
+            "medieval_blocks_05": "dinding1", "clay_roof_tiles_02": "atap"}
 
 
 def fresh_scene():
-    old = bpy.data.scenes.get(SCENE)
     window = bpy.context.window_manager.windows[0]
-    if old:
-        for obj in list(old.collection.all_objects):
-            bpy.data.objects.remove(obj, do_unlink=True)
-        scene = old
-    else:
-        scene = bpy.data.scenes.new(SCENE)
+    scene = bpy.data.scenes.get(SCENE) or bpy.data.scenes.new(SCENE)
+    for obj in list(scene.collection.all_objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
     window.scene = scene
-    for blocks in (bpy.data.meshes, bpy.data.lights, bpy.data.cameras):
-        for block in [b for b in blocks if b.name.startswith(("Lembah", "Batu", "Bulan", "Preview")) and not b.users]:
+    for blocks in (bpy.data.meshes, bpy.data.lights, bpy.data.cameras, bpy.data.materials, bpy.data.images):
+        for block in [b for b in blocks if b.get("blindbox") and not b.users]:
             blocks.remove(block)
     return scene
 
 
-def build_mesh(scene):
+def link(scene, name, mesh):
+    mesh["blindbox"] = True
+    obj = bpy.data.objects.new(name, mesh)
+    scene.collection.objects.link(obj)
+    return obj
+
+
+def select(objects):
+    for other in bpy.context.scene.collection.all_objects:
+        other.select_set(False)
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+
+
+def export(objects, name, **options):
+    select(objects)
+    MODELS.mkdir(parents=True, exist_ok=True)
+    path = MODELS / name
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, use_active_scene=True,
+                              export_yup=True, export_meshopt_compression_enable=True, **options)
+    return path.stat().st_size
+
+
+def build_ground(scene):
     verts = [(0.0, 0.0, terrain.height(0.0, 0.0))]
     for ring in range(1, RINGS + 1):
         r = RADIUS * ring / RINGS
@@ -59,293 +89,209 @@ def build_mesh(scene):
     faces = [(0, at(1, s), at(1, s + 1)) for s in range(SEGMENTS)]
     for ring in range(1, RINGS):
         faces += [(at(ring, s), at(ring + 1, s), at(ring + 1, s + 1), at(ring, s + 1)) for s in range(SEGMENTS)]
-
-    mesh = bpy.data.meshes.new("Lembah")
+    mesh = bpy.data.meshes.new("Tanah")
     mesh.from_pydata(verts, [], faces)
-    uv = mesh.uv_layers.new(name="UVMap")
-    for loop in mesh.loops:
-        co = mesh.vertices[loop.vertex_index].co
-        uv.data[loop.index].uv = (co.x / (2 * RADIUS) + 0.5, co.y / (2 * RADIUS) + 0.5)
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
-    mesh.update()
-
-    obj = bpy.data.objects.new("Lembah", mesh)
-    scene.collection.objects.link(obj)
-    return obj
+    return link(scene, "Tanah", mesh)
 
 
-def new_material(name):
-    old = bpy.data.materials.get(name)
-    if old:
-        bpy.data.materials.remove(old)
-    material = bpy.data.materials.new(name)
-    material.use_nodes = True
-    return material
+def load_rock(scene, index, asset, budget):
+    """Import one scan, lighten it, and fit it into a box of half-extent 1."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(SOURCE / asset / f"{asset}.gltf"))
+    added = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in added if o.type == "MESH"]
+    for obj in meshes:
+        world = obj.matrix_world.copy()
+        obj.parent = None
+        obj.data.transform(world)
+        obj.matrix_world = Matrix.Identity(4)
+    select(meshes)
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.view_layer.objects.active
+    for extra in [o for o in added if o.type != "MESH"]:
+        bpy.data.objects.remove(extra, do_unlink=True)
 
-
-def noise_node(nodes, links, coords, scale, detail=6.0):
-    node = nodes.new("ShaderNodeTexNoise")
-    node.inputs["Scale"].default_value = scale
-    node.inputs["Detail"].default_value = detail
-    node.inputs["Roughness"].default_value = 0.65
-    links.new(coords.outputs["Object"], node.inputs["Vector"])
-    return node
-
-
-def ramp(nodes, links, source, low, high):
-    node = nodes.new("ShaderNodeMapRange")
-    node.clamp = True
-    node.inputs["From Min"].default_value = low
-    node.inputs["From Max"].default_value = high
-    links.new(source, node.inputs["Value"])
-    return node.outputs["Result"]
-
-
-def math_node(nodes, links, operation, a, b):
-    node = nodes.new("ShaderNodeMath")
-    node.operation = operation
-    for index, value in enumerate((a, b)):
-        if isinstance(value, float):
-            node.inputs[index].default_value = value
-        else:
-            links.new(value, node.inputs[index])
-    return node.outputs[0]
-
-
-def mix_color(nodes, links, factor, a, b):
-    node = nodes.new("ShaderNodeMix")
-    node.data_type = "RGBA"
-    links.new(factor, node.inputs["Factor"])
-    node.inputs[6].default_value = (*a, 1.0)
-    node.inputs[7].default_value = (*b, 1.0)
-    return node.outputs[2]
-
-
-def bump_chain(nodes, links, coords, layers):
-    previous = None
-    for scale, strength, distance in layers:
-        texture = noise_node(nodes, links, coords, scale)
-        bump = nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = strength
-        bump.inputs["Distance"].default_value = distance
-        links.new(texture.outputs["Fac"], bump.inputs["Height"])
-        if previous:
-            links.new(previous.outputs["Normal"], bump.inputs["Normal"])
-        previous = bump
-    return previous.outputs["Normal"]
-
-
-SNOW = (0.8, 0.84, 0.92)
-STONE = (0.045, 0.05, 0.065)
-
-
-def snow_material():
-    material = new_material("Salju")
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.6
-    coords = nodes.new("ShaderNodeTexCoord")
-
-    # Wind-scoured patches where gravel shows through the snow.
-    patches = noise_node(nodes, links, coords, 0.6)
-    grit = noise_node(nodes, links, coords, 8.0)
-    exposed = math_node(nodes, links, "ADD", patches.outputs["Fac"],
-                        math_node(nodes, links, "MULTIPLY", grit.outputs["Fac"], 0.35))
-    cover = ramp(nodes, links, exposed, 0.76, 0.86)
-    links.new(mix_color(nodes, links, cover, SNOW, (0.2, 0.215, 0.27)), bsdf.inputs["Base Color"])
-    links.new(bump_chain(nodes, links, coords, [(0.5, 0.6, 0.7), (2.2, 0.55, 0.22), (9.0, 0.5, 0.05)]),
-              bsdf.inputs["Normal"])
-    return material
-
-
-def rock_material():
-    material = new_material("Batuan")
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.75
-    coords = nodes.new("ShaderNodeTexCoord")
-    geometry = nodes.new("ShaderNodeNewGeometry")
-    split = nodes.new("ShaderNodeSeparateXYZ")
-    links.new(geometry.outputs["Normal"], split.inputs["Vector"])
-
-    # Snow settles on whatever faces up, with a ragged edge.
-    ragged = noise_node(nodes, links, coords, 2.6)
-    settle = math_node(nodes, links, "ADD", split.outputs["Z"],
-                       math_node(nodes, links, "MULTIPLY",
-                                 math_node(nodes, links, "SUBTRACT", ragged.outputs["Fac"], 0.5), 1.4))
-    cover = ramp(nodes, links, settle, 0.66, 0.76)
-    links.new(mix_color(nodes, links, cover, STONE, SNOW), bsdf.inputs["Base Color"])
-    links.new(bump_chain(nodes, links, coords, [(1.6, 0.35, 0.18), (6.0, 0.3, 0.05), (22.0, 0.25, 0.012)]),
-              bsdf.inputs["Normal"])
-    return material
-
-
-def rock_shape(rock):
-    """One chiselled boulder as (vertices, faces) in world space."""
-    detail = 5 if rock.size >= 1.4 else 4 if rock.size >= 0.8 else 3 if rock.size >= 0.3 else 2
-    rng = random.Random(rock.seed)
-    offset = Vector((rng.uniform(-50, 50), rng.uniform(-50, 50), rng.uniform(-50, 50)))
-    cuts = [(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.4, 1))).normalized(),
-             rng.uniform(0.62, 0.9)) for _ in range(11)]
-    place = (Matrix.Translation((rock.x, rock.y, terrain.height(rock.x, rock.y) + rock.size * rock.squash * 0.2))
-             @ Matrix.Rotation(rock.yaw, 4, "Z")
-             @ Matrix.Diagonal((rock.size, rock.size * 0.8, rock.size * rock.squash, 1.0)))
-
+    # glTF splits vertices along every seam; weld them or the decimation tears the surface apart.
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1.0)
-    for vert in bm.verts:
-        p = vert.co.copy()
-        # Radial moves only, so the surface can never fold over itself and bake black.
-        scale = 1.0
-        for normal, reach in cuts:
-            facing = p.dot(normal)
-            if facing * scale > reach:
-                scale = reach / facing
-        scale *= (1.0 + 0.24 * noise.noise(p * 1.3 + offset) + 0.1 * noise.noise(p * 3.1 + offset)
-                  + 0.045 * noise.noise(p * 7.5 + offset) + 0.02 * noise.noise(p * 15.0 + offset))
-        p *= scale
-        vert.co = place @ p
-    bm.verts.index_update()
-    verts = [v.co.copy() for v in bm.verts]
-    faces = [[v.index for v in f.verts] for f in bm.faces]
+    bm.from_mesh(obj.data)
+    span = max(obj.dimensions)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=span * 0.0008)
+    bm.to_mesh(obj.data)
     bm.free()
-    return verts, faces
 
+    tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    modifier = obj.modifiers.new("ringan", "DECIMATE")
+    modifier.ratio = min(1.0, budget / tris)
+    modifier.use_collapse_triangulate = True
+    select([obj])
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
 
-def build_rocks(scene):
-    verts, faces = [], []
-    for rock in terrain.rock_layout():
-        shape_verts, shape_faces = rock_shape(rock)
-        base = len(verts)
-        verts += shape_verts
-        faces += [[base + i for i in f] for f in shape_faces]
-    mesh = bpy.data.meshes.new("Batu")
-    mesh.from_pydata(verts, [], faces)
-    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
-    mesh.set_sharp_from_angle(angle=math.radians(42))
-    mesh.uv_layers.new(name="UVMap")
-    mesh.update()
-    obj = bpy.data.objects.new("Batu", mesh)
-    scene.collection.objects.link(obj)
-
-    only(obj)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.001)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    points = [v.co for v in obj.data.vertices]
+    low = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
+    high = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
+    middle, half = (low + high) / 2, (high - low) / 2
+    wide = max(half.x, half.y)
+    obj.data.transform(Matrix.Diagonal((1 / wide, 1 / wide, 1 / half.z, 1.0)) @ Matrix.Translation(-middle))
+    obj.name = obj.data.name = f"Batu{index}"
+    obj.data["blindbox"] = True
     return obj
 
 
-def only(obj):
-    for other in bpy.context.scene.collection.all_objects:
-        other.select_set(False)
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
+class Builder:
+    """Collects faces per material, with world-scaled box-projected UVs."""
+
+    def __init__(self):
+        self.groups = {}
+
+    def face(self, material, points):
+        verts, faces = self.groups.setdefault(material, ([], []))
+        base = len(verts)
+        verts.extend(points)
+        faces.append(list(range(base, base + len(points))))
+
+    def box(self, material, origin, yaw, center, size):
+        """A box given in the local frame of a house standing at origin and turned by yaw."""
+        turn = Matrix.Translation(origin) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Translation(center)
+        x, y, z = (s / 2 for s in size)
+        c = [turn @ Vector(p) for p in ((-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z),
+                                        (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z))]
+        for quad in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+            self.face(material, [c[i] for i in quad])
+
+    def objects(self, scene):
+        made = []
+        for name, (verts, faces) in self.groups.items():
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata(verts, [], faces)
+            mesh.update()
+            uv = mesh.uv_layers.new(name="UVMap")
+            for polygon in mesh.polygons:
+                n = polygon.normal
+                up = Vector((0, 0, 1))
+                across = up.cross(n)
+                across = across.normalized() if across.length > 1e-4 else Vector((1, 0, 0))
+                along = n.cross(across).normalized()
+                for loop in polygon.loop_indices:
+                    co = mesh.vertices[mesh.loops[loop].vertex_index].co
+                    uv.data[loop].uv = (co.dot(across) * 0.55, co.dot(along) * 0.55)
+            material = bpy.data.materials.new(name)
+            material["blindbox"] = True
+            mesh.materials.append(material)
+            made.append(link(scene, f"Desa_{name}", mesh))
+        return made
 
 
-def light(scene):
-    sun = bpy.data.lights.new("Bulan", "SUN")
-    sun.color = (0.55, 0.68, 1.0)
-    sun.energy = 2.2
-    sun.angle = math.radians(2.0)
-    moon = bpy.data.objects.new("Bulan", sun)
-    # Low moon, upper left and behind the valley, so drifts cast long soft shadows.
-    moon.rotation_euler = Vector((0.5, -0.45, -0.66)).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(moon)
+def build_house(builder, house):
+    floor = terrain.height(house.x, house.y)
+    origin, yaw = (house.x, house.y, floor), house.yaw
+    wall = f"Dinding{house.wall}"
+    w, d, h = house.w, house.d, house.h
+    builder.box(wall, origin, yaw, (0, 0, (h - 1.6) / 2), (w, d, h + 1.6))
 
-    world = bpy.data.worlds.get("MalamBiru") or bpy.data.worlds.new("MalamBiru")
-    world.use_nodes = True
-    background = world.node_tree.nodes["Background"]
-    background.inputs["Color"].default_value = (0.05, 0.095, 0.21, 1.0)
-    background.inputs["Strength"].default_value = 0.9
-    scene.world = world
+    # Stone courses and corner quoins break up the flat walls.
+    bands = [h - 0.05] + ([h * 0.36, h * 0.68] if house.tower else [])
+    for z in bands:
+        builder.box("Batu", origin, yaw, (0, 0, z), (w + 0.1, d + 0.1, 0.09))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for row in range(int(h / 0.24)):
+                long = 0.28 if row % 2 else 0.18
+                builder.box("Batu", origin, yaw, (sx * (w / 2 - long / 2 + 0.025), sy * (d / 2 - 0.09 + 0.025), 0.12 + row * 0.24),
+                            (long, 0.18, 0.2))
 
-
-def camera(scene):
-    data = bpy.data.cameras.new("Preview")
-    data.angle_y = math.radians(40)
-    data.sensor_fit = "VERTICAL"
-    cam = bpy.data.objects.new("Preview", data)
-    # Same view as the web camera: three.js [0, 5.5, 12] looking at [0, 2.5, 0].
-    cam.location = (0.0, -12.0, 5.5)
-    cam.rotation_euler = (Vector((0.0, 0.0, 2.5)) - cam.location).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(cam)
-    scene.camera = cam
-
-
-def bake(scene, obj, material):
-    name = f"{obj.name}Bake"
-    image = bpy.data.images.get(name)
-    if image:
-        bpy.data.images.remove(image)
-    image = bpy.data.images.new(name, BAKE_SIZE, BAKE_SIZE)
-    nodes = material.node_tree.nodes
-    target = nodes.new("ShaderNodeTexImage")
-    target.image = image
-    nodes.active = target
-
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 48
-    scene.cycles.device = "GPU"
-    only(obj)
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT", "COLOR"}, margin=8)
-    image.pack()
-    return image
+    # Gabled roof (pyramid on the tower), with overhang.
+    turn = Matrix.Translation(origin) @ Matrix.Rotation(yaw, 4, "Z")
+    ox, oy = w / 2 + 0.2, d / 2 + 0.2
+    rise = 1.1 if house.tower else d * 0.5
+    eave = h
+    if house.tower:
+        apex = turn @ Vector((0, 0, eave + rise))
+        ring = [turn @ Vector(p) for p in ((-ox, -oy, eave), (ox, -oy, eave), (ox, oy, eave), (-ox, oy, eave))]
+        for i in range(4):
+            builder.face("Atap", [ring[i], ring[(i + 1) % 4], apex])
+    else:
+        p = lambda x, y, z: turn @ Vector((x, y, z))
+        builder.face("Atap", [p(-ox, -oy, eave), p(ox, -oy, eave), p(ox, 0, eave + rise), p(-ox, 0, eave + rise)])
+        builder.face("Atap", [p(ox, oy, eave), p(-ox, oy, eave), p(-ox, 0, eave + rise), p(ox, 0, eave + rise)])
+        for x in (-w / 2, w / 2):
+            order = [(x, -d / 2, eave), (x, d / 2, eave), (x, 0, eave + rise * (d / 2) / oy)]
+            builder.face(wall, [p(*point) for point in (order if x > 0 else order[::-1])])
+        builder.box("Kayu", origin, yaw, (0, -oy + 0.03, eave - 0.01), (2 * ox, 0.07, 0.09))
+        builder.box("Salju", origin, yaw, (0, 0, eave + rise + 0.02), (2 * ox, 0.2, 0.09))
+        builder.box("Salju", origin, yaw, (0, -oy + 0.06, eave + 0.07), (2 * ox - 0.1, 0.14, 0.08))
+        chimney_x = w * 0.27 * (1 if house.wall else -1)
+        builder.box(wall, origin, yaw, (chimney_x, d * 0.12, eave + rise * 0.8), (0.2, 0.2, 0.62))
+        builder.box("Salju", origin, yaw, (chimney_x, d * 0.12, eave + rise * 0.8 + 0.34), (0.27, 0.27, 0.07))
+        # Front door under a heavy lintel.
+        door_x = -w * 0.5 / max(2, int(w / 0.9)) * 0.05
+        builder.box("Kayu", origin, yaw, (door_x, -d / 2 - 0.015, 0.1), (0.24, 0.04, 0.36))
+        builder.box("Batu", origin, yaw, (door_x, -d / 2 - 0.04, 0.32), (0.36, 0.09, 0.07))
 
 
-def baked_material(name, image):
-    material = new_material(name)
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (0.0, 0.0, 0.0, 1.0)
-    bsdf.inputs["Roughness"].default_value = 1.0
-    texture = nodes.new("ShaderNodeTexImage")
-    texture.image = image
-    links.new(texture.outputs["Color"], bsdf.inputs["Emission Color"])
-    bsdf.inputs["Emission Strength"].default_value = 1.0
-    return material
+def frame_window(builder, window):
+    """Stone surround, sill, mullions and sometimes shutters around one glass pane."""
+    house = village.houses()[window.house]
+    z = terrain.height(house.x, house.y) + window.lift
+    origin, yaw, w, h = (window.x, window.y, z), window.yaw, window.w, window.h
+    builder.box("Batu", origin, yaw, (0, -0.045, -h / 2 - 0.035), (w + 0.16, 0.13, 0.06))
+    builder.box("Salju", origin, yaw, (0, -0.075, -h / 2 + 0.008), (w + 0.1, 0.08, 0.03))
+    builder.box("Batu", origin, yaw, (0, -0.03, h / 2 + 0.045), (w + 0.14, 0.09, 0.08))
+    for side in (-1, 1):
+        builder.box("Batu", origin, yaw, (side * (w / 2 + 0.03), -0.025, 0), (0.06, 0.08, h + 0.04))
+    builder.box("Kayu", origin, yaw, (0, -0.028, 0), (0.022, 0.02, h))
+    builder.box("Kayu", origin, yaw, (0, -0.028, h * 0.12), (w, 0.02, 0.022))
+    if window.seed % 4 == 0:
+        for side in (-1, 1):
+            builder.box("Kayu", origin, yaw, (side * (w / 2 + 0.14), -0.03, 0), (0.15, 0.035, h))
+
+
+def convert_textures():
+    TEXTURES.mkdir(parents=True, exist_ok=True)
+    for asset, name in SURFACES.items():
+        for kind, size in (("color", 1024), ("normal", 1024), ("rough", 512)):
+            image = bpy.data.images.load(str(SOURCE / asset / f"{kind}.jpg"))
+            if kind != "color":
+                image.colorspace_settings.name = "Non-Color"
+            image.scale(size, size)
+            # Blender cannot write single-channel roughness maps as WEBP.
+            image.file_format = "JPEG" if kind == "rough" else "WEBP"
+            suffix = "jpg" if kind == "rough" else "webp"
+            image.save(filepath=str(TEXTURES / f"{name}_{kind}.{suffix}"), quality=78)
+            bpy.data.images.remove(image)
 
 
 def main():
     scene = fresh_scene()
-    ground = build_mesh(scene)
-    rocks = build_rocks(scene)
-    ground_source, rock_source = snow_material(), rock_material()
-    ground.data.materials.append(ground_source)
-    rocks.data.materials.append(rock_source)
-    light(scene)
-    camera(scene)
+    ground = build_ground(scene)
+    rocks = [load_rock(scene, i, asset, budget) for i, (asset, budget) in enumerate(ROCKS)]
+    builder = Builder()
+    for house in village.houses():
+        build_house(builder, house)
+    for window in village.windows():
+        frame_window(builder, window)
+    buildings = builder.objects(scene)
 
-    ground_image = bake(scene, ground, ground_source)
-    rock_image = bake(scene, rocks, rock_source)
-    ground.data.materials[0] = baked_material("LembahBaked", ground_image)
-    rocks.data.materials[0] = baked_material("BatuBaked", rock_image)
+    sizes = {
+        "tanah": export([ground], "tanah.glb", export_materials="NONE"),
+        "batu": export(rocks, "batu.glb", export_image_format="WEBP", export_image_quality=75),
+        "desa": export(buildings, "desa.glb"),
+    }
+    convert_textures()
 
-    scene.view_settings.view_transform = "Standard"
-    scene.render.resolution_x, scene.render.resolution_y = 1440, 900
-    scene.render.filepath = str(HERE / "preview.png")
-    scene.cycles.samples = 16
-    bpy.ops.render.render(write_still=True)
-
-    glb = ROOT / "public" / "models" / "lembah.glb"
-    glb.parent.mkdir(parents=True, exist_ok=True)
-    for obj in scene.collection.all_objects:
-        obj.select_set(obj.type == "MESH")
-    bpy.ops.export_scene.gltf(
-        filepath=str(glb),
-        export_format="GLB",
-        use_selection=True,
-        use_active_scene=True,
-        export_yup=True,
-        export_image_format="WEBP",
-        export_image_quality=60,
-        export_meshopt_compression_enable=True,
-    )
-    data = ROOT / "src" / "data" / "height.json"
-    data.parent.mkdir(parents=True, exist_ok=True)
-    data.write_text(json.dumps({"size": 161, "half": terrain.HALF, "heights": terrain.heightmap(161)}, separators=(",", ":")))
+    DATA.mkdir(parents=True, exist_ok=True)
+    dump = lambda name, value: (DATA / name).write_text(json.dumps(value, separators=(",", ":")))
+    dump("height.json", {"size": 161, "half": terrain.HALF, "heights": terrain.heightmap(161)})
+    dump("rocks.json", terrain.rock_instances())
+    houses = village.houses()
+    dump("windows.json", [
+        [round(v, 3) for v in (w.x, terrain.height(houses[w.house].x, houses[w.house].y) + w.lift, -w.y, w.yaw, w.w, w.h)]
+        + [int(w.arched), w.seed]
+        for w in village.windows()
+    ])
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "blindbox.blend"), copy=True)
-    return {"glb_bytes": glb.stat().st_size, "tris": sum(len(p.vertices) - 2 for o in (ground, rocks) for p in o.data.polygons)}
+    return sizes
 
 
 result = main()
