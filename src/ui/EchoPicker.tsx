@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { chooseStyle, ECHO_STYLES, echoChoice } from '../lib/echoStyles'
-import { demoRelease } from '../lib/ritual'
-import { HOUSE_IDS, live } from '../scene/ritualState'
+import { HOLD_SECONDS, idleRitual } from '../lib/ritual'
+import { live } from '../scene/ritualState'
 
 /** Compare the release looks. Picking one plays it right away. */
 export function EchoPicker() {
   const [style, setStyle] = useState(echoChoice.style)
 
+  const timer = useRef(0)
+
+  // Holds the globe by itself for a full charge, then lets go: the whole gesture, hands free.
   const play = () => {
-    live.held = false
-    live.ritual = demoRelease(HOUSE_IDS.length, Math.random, live.calm)
+    window.clearTimeout(timer.current)
+    live.ritual = idleRitual()
+    live.held = true
+    timer.current = window.setTimeout(() => (live.held = false), (HOLD_SECONDS + 0.2) * 1000)
   }
 
   return (

@@ -1,10 +1,10 @@
 import { useFrame } from '@react-three/fiber'
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { useEffect, useMemo } from 'react'
-import { MathUtils, Uniform, Vector2, Vector3 } from 'three'
+import { Uniform, Vector2, Vector3 } from 'three'
 import { ECHO_LIFE, ECHOES } from '../lib/echo'
 import { echoChoice } from '../lib/echoStyles'
-import { live, ORB_RADIUS } from './ritualState'
+import { echoTime, live, ORB_RADIUS } from './ritualState'
 
 /*
  * Two things only a full-screen pass can do: the glass of the globe (bending what is behind it and
@@ -48,7 +48,8 @@ const fragmentShader = /* glsl */ `
       for (int i = 0; i < ECHO_COUNT; i++) {
         float age = wave - echoAt[i];
         if (age < 0.0 || age > ECHO_LIFE) continue;
-        float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.6);
+        // Each echo is born faint at the glass and brightens as it leaves.
+        float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.6) * smoothstep(0.0, 0.16, age);
         // Same curve as echoRadius() in lib/echo.ts.
         float radius = fullRadius * (1.0 + 7.0 * (1.0 - exp(-age * 1.9)));
         float x = reach / radius;
@@ -190,7 +191,7 @@ const fragmentShader = /* glsl */ `
         for (int i = 0; i < ECHO_COUNT; i++) {
           float age = wave - echoAt[i];
           if (age < 0.0 || age > ECHO_LIFE) continue;
-          float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.5);
+          float fade = echoStrength[i] * pow(1.0 - age / ECHO_LIFE, 1.5) * smoothstep(0.0, 0.2, age);
           float grow = 1.0 + 0.55 * (1.0 - exp(-age * 2.2));
           vec3 copy = texture2D(inputBuffer, orbCenter + (at - orbCenter) / grow).rgb;
           vec3 tint = mod(float(i), 2.0) < 0.5 ? vec3(1.15, 0.88, 1.05) : vec3(0.85, 0.98, 1.25);
@@ -198,12 +199,12 @@ const fragmentShader = /* glsl */ `
         }
       }
       // The night drops darker for a beat, so the echoes glow against it.
-      float dip = smoothstep(0.0, 0.1, wave) * (1.0 - smoothstep(0.9, 2.2, wave));
+      float dip = smoothstep(0.0, 0.45, wave) * (1.0 - smoothstep(0.9, 2.2, wave));
       color *= 1.0 - (echoStyle == 3 ? 0.25 : 0.45) * dip * (1.0 - smoothstep(0.7, 1.6, dot(color, vec3(0.33))));
       color *= 1.0 - min(0.35, ghostLine * 0.3);
       color *= mix(vec3(1.0), tintShade * 1.15, 0.7);
       color += vec3(0.78, 0.86, 1.0) * shellColor * 0.62 + vec3(1.0, 0.82, 0.66) * glint * 0.04;
-      color += vec3(1.0, 0.92, 0.82) * exp(-wave * 18.0) * 0.1;
+      color += vec3(1.0, 0.92, 0.82) * smoothstep(0.0, 0.07, wave) * exp(-wave * 10.0) * 0.12;
     }
     outputColor = vec4(color, inputColor.a);
   }
@@ -240,7 +241,7 @@ export function Lensa() {
   useEffect(() => () => effect.dispose(), [effect])
   const scratch = useMemo(() => ({ centre: new Vector3(), edge: new Vector3() }), [])
 
-  useFrame((state, dt) => {
+  useFrame((state) => {
     const set = (name: string) => effect.uniforms.get(name)!
     const camera = state.camera
     camera.updateMatrixWorld()
@@ -251,15 +252,13 @@ export function Lensa() {
     // Full size for the echoes, which outlive the globe; the glass itself follows its current size.
     const full = (Math.abs(scratch.edge.x - scratch.centre.x) / 2) * (state.size.width / state.size.height)
     set('fullRadius').value = full
-    set('orbRadius').value = full * live.orbSize
-    set('glass').value = Math.min(1, live.orbSize)
+    set('orbRadius').value = full * live.motion.size
+    set('glass').value = live.motion.solid
 
-    const { phase, charge } = live.ritual
-    const wanted = live.calm ? 0 : phase === 'rolling' ? 0.35 + charge * 0.65 : phase === 'stopping' ? charge * Math.exp(-live.ritual.since * 4) : 0
-    set('dream').value = MathUtils.damp(set('dream').value, wanted, phase === 'stopping' ? 12 : 4, Math.min(dt, 0.05))
+    set('dream').value = live.calm ? 0 : live.motion.dream
     set('seconds').value = state.clock.elapsedTime
     set('echoStyle').value = echoChoice.style
-    set('wave').value = phase === 'stopping' && !live.calm ? live.ritual.since : -1
+    set('wave').value = live.calm ? -1 : echoTime()
   })
 
   return <primitive object={effect} />

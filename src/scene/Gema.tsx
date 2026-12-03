@@ -4,7 +4,7 @@ import { AdditiveBlending, Group, Mesh, PointLight, ShaderMaterial, Vector3 } fr
 import { ECHO_LIFE, ECHOES, echoPulse } from '../lib/echo'
 import { ECHO_STYLES, echoChoice } from '../lib/echoStyles'
 import { Kado } from './Kado'
-import { live } from './ritualState'
+import { echoTime, live } from './ritualState'
 
 const ghostMaterial = () =>
   new ShaderMaterial({
@@ -45,8 +45,8 @@ export function Gema() {
   const materials = useMemo(() => ECHOES.map(ghostMaterial), [])
 
   useFrame(() => {
-    const { phase, since } = live.ritual
-    const active = phase === 'stopping' && since < ECHOES.at(-1)!.at + ECHO_LIFE
+    const since = echoTime()
+    const active = since >= 0 && since < ECHOES.at(-1)!.at + ECHO_LIFE
     if (active && !running.current) origin.copy(live.orb)
     running.current = active
 
@@ -59,7 +59,7 @@ export function Gema() {
       ghost.position.copy(origin)
       ghost.scale.setScalar(1.1 + (1 - Math.exp(-age * 2)) * 3.2)
       ghost.rotation.y = 0.5 + at * 1.5 + age * 0.35
-      materials[i].uniforms.opacity.value = i % 2 ? 0 : strength * (1 - age / ECHO_LIFE) ** 2 * 0.42
+      materials[i].uniforms.opacity.value = i % 2 ? 0 : strength * (1 - age / ECHO_LIFE) ** 2 * Math.min(1, age / 0.18) * 0.42
     })
     if (light.current) {
       light.current.position.copy(origin)

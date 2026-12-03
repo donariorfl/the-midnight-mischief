@@ -14,7 +14,7 @@ test('everything has rung out before the quickest stop ends', () => {
 })
 test('the pulse kicks on every echo and dies away', () => {
   expect(echoPulse(-1)).toBe(0)
-  for (const echo of ECHOES) expect(echoPulse(echo.at + 0.001)).toBeGreaterThan(echoPulse(echo.at - 0.02))
+  for (const echo of ECHOES) expect(echoPulse(echo.at + 0.06)).toBeGreaterThan(echoPulse(echo.at - 0.01))
   expect(echoPulse(4)).toBeLessThan(0.01)
 })
 

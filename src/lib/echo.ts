@@ -13,7 +13,11 @@ export const ECHO_LIFE = 1.5
 
 /** A thump on every echo, for light and camera. */
 export function echoPulse(since: number): number {
-  return ECHOES.reduce((sum, { at, strength }) => (since >= at ? sum + strength * Math.exp(-(since - at) * 9) : sum), 0)
+  // Swells in over a few frames, then dies away: felt, never snapped.
+  return ECHOES.reduce((sum, { at, strength }) => {
+    const age = since - at
+    return age <= 0 ? sum : sum + strength * 1.3 * (1 - Math.exp(-age * 14)) * Math.exp(-age * 6)
+  }, 0)
 }
 
 /** Radius of one echo ring of a given age, from the full on-screen radius of the globe. */

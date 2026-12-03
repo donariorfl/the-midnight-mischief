@@ -148,6 +148,10 @@ Menggantikan "lampu mati satu-satu": mekaniknya hold-and-release seperti slot.
 
 Menggantikan pecahan kaca dan kado terbang: saat dilepas, bola langsung hilang dan yang tersisa adalah gema berlapis yang immersive.
 
+## Revisi tahap 2 keempat (feedback pemilik, 4 Des 2026)
+
+- Transisi dari berputar, makin kencang, sampai bola hilang harus mulus sebagai satu gerakan: mengerut, mekar sambil meleleh jadi cahaya, gema lahir dari tepi kacanya. Tidak ada nilai yang melompat antar frame (dikunci oleh `src/lib/motion.test.ts`).
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

@@ -43,8 +43,12 @@ canvas {
   box-shadow: 0 0 calc(var(--charge, 0) * 26px) rgba(255, 190, 120, calc(var(--charge, 0) * 0.9));
 }
 
-.tahan:empty {
-  display: none;
+.tahan {
+  transition: opacity 0.5s ease;
+}
+
+.tahan[data-away='yes'] {
+  opacity: 0;
 }
 
 .picker {

@@ -5,7 +5,7 @@ import { cameraFov } from '../lib/camera'
 import { echoPulse } from '../lib/echo'
 import { parallaxOffset } from '../lib/parallax'
 import { usePointer } from '../lib/pointer'
-import { live, rolling } from './ritualState'
+import { echoTime, live, rolling } from './ritualState'
 import { CAMERA, TARGET } from './stage'
 
 export function Kamera() {
@@ -31,8 +31,7 @@ export function Kamera() {
     camera.lookAt(...TARGET)
     // Each echo is felt as a soft push of the lens.
     if (camera instanceof PerspectiveCamera) {
-      const { phase, since } = live.ritual
-      const push = phase === 'stopping' && !reducedMotion ? echoPulse(since) : 0
+      const push = reducedMotion ? 0 : echoPulse(echoTime())
       const fov = cameraFov(width / height) * (1 - push * 0.035)
       if (Math.abs(camera.fov - fov) > 1e-3) {
         camera.fov = fov

@@ -32,7 +32,7 @@ const vertexShader = /* glsl */ `
     if (orbPull != 0.0) {
       vec3 away = p - orbPosition;
       float k = orbPull * exp(-length(away) * 0.045);
-      float turn = max(k, 0.0) * (orbSpin + 2.5);
+      float turn = max(k, 0.0) * 3.0;
       away.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * away.xz;
       p = orbPosition + away * (1.0 - 0.92 * k);
     }
