@@ -4,3 +4,5 @@ dist
 .DS_Store
 *.blend1
 .superpowers
+__pycache__
+blender/preview.png
