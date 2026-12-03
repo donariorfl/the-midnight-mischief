@@ -9,7 +9,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "assets-src"
-MODELS = ["namaqualand_boulder_05", "boulder_01", "namaqualand_boulder_04", "coast_rocks_05", "rock_09"]
+MODELS = ["namaqualand_boulder_05", "boulder_01", "namaqualand_boulder_04", "rock_09"]
 TEXTURES = ["snow_02", "rocks_ground_02", "rustic_stone_wall_02", "medieval_blocks_05", "clay_roof_tiles_02"]
 MAPS = {"Diffuse": "color", "nor_gl": "normal", "Rough": "rough"}
 ALLOWED = {".gltf", ".bin", ".jpg", ".jpeg", ".png"}

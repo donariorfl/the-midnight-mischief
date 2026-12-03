@@ -7,6 +7,8 @@ import { usePointer } from '../lib/pointer'
 import { groundAt } from './stage'
 
 const HOVER = 1.7
+// Closer than this the lamp sits on the front rocks and washes them out.
+const NEAREST_Z = 2.5
 
 /** An unseen warm lamp that travels over snow and rocks: only what it lights gives it away. */
 export function CahayaCursor({ shadows }: { shadows: boolean }) {
@@ -27,7 +29,10 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
       ray.set(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize()
       const hit = marchRay(camera.position.toArray(), ray.toArray(), groundAt)
       // Pointing at the sky leaves the light where it last touched the ground.
-      if (hit) target.set(hit[0], hit[1] + HOVER, hit[2])
+      if (hit) {
+        const z = Math.min(hit[2], NEAREST_Z)
+        target.set(hit[0], groundAt(hit[0], z) + HOVER, z)
+      }
     }
     const position = light.current.position
     position.x = MathUtils.damp(position.x, target.x, 5, step)

@@ -97,6 +97,13 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 - Cursor tanpa orb, hanya cahayanya.
 - Desa batu tua di latar belakang; jendela menyala dan mati secara dinamis, pencahayaannya immersive.
 
+## Revisi ketiga (feedback pemilik, 3 Des 2026)
+
+- Bulan hanya terlihat separuh, seperti terbit di balik bukit.
+- Jendela yang mati harus menyatu dengan temboknya.
+- Salju di batu harus menyatu sempurna dengan salju sekitarnya.
+- Sudut pandang lebih rendah.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

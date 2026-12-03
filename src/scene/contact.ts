@@ -9,7 +9,10 @@ const SPAN = 40
  * Soft darkening under everything that stands on the ground, painted once from the layout.
  * The canvas maps x/z of -20..20; it is flipped vertically on upload, so z is mirrored here.
  */
+let painted: CanvasTexture | null = null
+
 export function contactTexture() {
+  if (painted) return painted
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   const context = canvas.getContext('2d')!
@@ -28,11 +31,12 @@ export function contactTexture() {
     context.fillRect(cx - r, cy - r, r * 2, r * 2)
   }
 
-  for (const [x, , z, size] of rockData as number[][]) dab(x, z, size * 1.5, 0.55)
+  for (const [x, , z, size] of rockData as number[][]) dab(x, z, size * 1.5, 0.4)
   // Windows trace the house fronts, so a dab under each one darkens the foot of the walls.
   for (const [x, , z] of windowData as number[][]) dab(x, z, 0.8, 0.3)
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = NoColorSpace
+  painted = texture
   return texture
 }

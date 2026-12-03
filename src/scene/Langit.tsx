@@ -1,9 +1,9 @@
 import { useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { AdditiveBlending, BackSide, CanvasTexture, Color } from 'three'
-import { cameraFov } from '../lib/camera'
+import { moonX, skylineSlope } from '../lib/skyline'
 import { moonDirection } from './materials'
-import { CAMERA, radialTexture } from './stage'
+import { CAMERA, groundAt, radialTexture } from './stage'
 
 export const HORIZON = '#233352'
 const ZENITH = '#04070f'
@@ -67,13 +67,11 @@ export function Langit({ shadowSize }: { shadowSize: number }) {
   )
   const { width, height } = useThree((state) => state.size)
 
-  // Keep the moon in the upper left on any screen shape.
-  const halfHorizontal = Math.tan((cameraFov(width / height) * Math.PI) / 360) * (width / height)
-  const position: [number, number, number] = [
-    -MOON_DISTANCE * halfHorizontal * 0.52,
-    CAMERA[1] + 1.2,
-    CAMERA[2] - MOON_DISTANCE,
-  ]
+  const x = moonX(width / height, MOON_DISTANCE)
+  // Sit the moon's centre on the ridge in its direction, so the land hides the lower half.
+  const run = Math.hypot(x, MOON_DISTANCE)
+  const slope = skylineSlope(CAMERA, x / run, -MOON_DISTANCE / run, groundAt, 34)
+  const position: [number, number, number] = [x, CAMERA[1] + slope * run, CAMERA[2] - MOON_DISTANCE]
   moonDirection.value.set(position[0], position[1] - CAMERA[1], position[2] - CAMERA[2]).normalize()
 
   return (
@@ -90,10 +88,10 @@ export function Langit({ shadowSize }: { shadowSize: number }) {
         />
       </mesh>
       <group position={position}>
-        <sprite scale={3.7}>
+        <sprite scale={6.2}>
           <spriteMaterial map={moon} color={[1.5, 1.55, 1.7]} depthWrite={false} fog={false} toneMapped={false} />
         </sprite>
-        <sprite scale={15}>
+        <sprite scale={20}>
           <spriteMaterial map={halo} blending={AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
         </sprite>
         <sprite scale={40} position={[0, -2, -0.5]}>
@@ -119,7 +117,7 @@ export function Langit({ shadowSize }: { shadowSize: number }) {
         shadow-normalBias={0.04}
         shadow-radius={3}
       />
-      <hemisphereLight args={['#3a5590', '#161c30', 1.35]} />
+      <hemisphereLight args={['#4a66a4', '#222a44', 1.6]} />
     </>
   )
 }

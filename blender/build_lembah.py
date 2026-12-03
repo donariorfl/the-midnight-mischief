@@ -32,8 +32,8 @@ MODELS = ROOT / "public" / "models"
 TEXTURES = ROOT / "public" / "tex"
 DATA = ROOT / "src" / "data"
 # (source asset, triangle budget). The last one is the pebble.
-ROCKS = [("namaqualand_boulder_05", 3200), ("boulder_01", 3200),
-         ("namaqualand_boulder_04", 3200), ("coast_rocks_05", 4000), ("rock_09", 160)]
+ROCKS = [("namaqualand_boulder_05", 7000), ("boulder_01", 5000),
+         ("namaqualand_boulder_04", 7000), ("namaqualand_boulder_05", 4000), ("rock_09", 160)]
 SURFACES = {"snow_02": "salju", "rocks_ground_02": "kerikil", "rustic_stone_wall_02": "dinding0",
             "medieval_blocks_05": "dinding1", "clay_roof_tiles_02": "atap"}
 
@@ -296,7 +296,7 @@ def main():
 
     DATA.mkdir(parents=True, exist_ok=True)
     dump = lambda name, value: (DATA / name).write_text(json.dumps(value, separators=(",", ":")))
-    dump("height.json", {"size": 161, "half": terrain.HALF, "heights": terrain.heightmap(161)})
+    dump("height.json", {"size": 161, "half": terrain.HALF, "heights": terrain.heightmap(161), "ground": terrain.groundmap(161)})
     dump("rocks.json", terrain.rock_instances())
     houses = village.houses()
     dump("windows.json", [

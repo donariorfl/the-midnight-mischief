@@ -61,15 +61,15 @@ def height(x, y):
 
 # Hand-placed foreground: a ridge along the bottom of the frame, high in the corners, low in the middle.
 _FOREGROUND = [
-    Rock(-6.4, -5.2, 2.5, 0.95, 0.4, 1),
-    Rock(-4.2, -6.2, 1.8, 0.85, 2.1, 2),
-    Rock(-2.4, -5.0, 1.75, 0.88, 1.2, 3),
-    Rock(0.2, -5.5, 1.5, 0.78, 4.0, 4),
-    Rock(2.3, -5.1, 1.7, 0.86, 5.3, 5),
+    Rock(-6.4, -5.2, 2.5, 0.74, 0.4, 1),
+    Rock(-4.2, -6.2, 1.8, 0.62, 2.1, 2),
+    Rock(-2.4, -5.0, 1.75, 0.6, 1.2, 3),
+    Rock(0.2, -5.5, 1.5, 0.55, 4.0, 4),
+    Rock(2.3, -5.1, 1.7, 0.6, 5.3, 5),
     Rock(-0.9, -6.4, 0.9, 0.6, 2.7, 8),
     Rock(1.4, -6.0, 0.7, 0.7, 0.2, 9),
-    Rock(4.4, -6.0, 1.9, 0.85, 0.9, 6),
-    Rock(6.5, -5.0, 2.6, 0.92, 3.3, 7),
+    Rock(4.4, -6.0, 1.9, 0.62, 0.9, 6),
+    Rock(6.5, -5.0, 2.6, 0.72, 3.3, 7),
 ]
 
 
@@ -131,11 +131,20 @@ def heightmap(size=161, half=HALF):
     ]
 
 
+def groundmap(size=161, half=HALF):
+    """Same grid as heightmap but bare ground, so snow on rocks can meet the snow around them."""
+    step = 2 * half / (size - 1)
+    return [round(height(-half + i * step, half - j * step), 3) for j in range(size) for i in range(size)]
+
+
 def rock_instances():
     """What the web needs to place scanned rocks, in three.js coordinates (y up)."""
     placed = []
     for index, rock in enumerate(rock_layout()):
         variant = 4 if rock.size < 0.3 else (rock.seed + index) % 4
+        # The craggy scans look like broken shards up close, so the front row gets the rounded ones.
+        if index < len(_FOREGROUND):
+            variant = (0, 2)[index % 2]
         ground = height(rock.x, rock.y)
         placed.append([round(v, 3) for v in (rock.x, ground, -rock.y, rock.size, rock.squash, rock.yaw)] + [variant])
     return placed

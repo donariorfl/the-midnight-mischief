@@ -3,7 +3,6 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Fragment, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   DirectionalLight,
-  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -16,6 +15,7 @@ import { isDetailed } from '../lib/budget'
 import { contactTexture } from './contact'
 import { Desa } from './Desa'
 import { groundMaterial, type Maps, snowyMaterial, tint, useMaps } from './materials'
+import { groundTexture } from './stage'
 
 const VARIANTS = 5
 const rocks = rockData as number[][]
@@ -44,19 +44,15 @@ function Kumpulan({ variant, detailed, source, maps }: { variant: number; detail
     [variant, detailed],
   )
 
-  const { geometry, material } = useMemo(() => {
+  const geometry = source.geometry
+  const material = useMemo(() => {
     const scanned = source.material as MeshStandardMaterial
-    const copy = source.geometry.clone()
-    copy.setAttribute('groundHeight', new InstancedBufferAttribute(Float32Array.from(mine, (rock) => rock[1]), 1))
-    return {
-      geometry: copy,
-      material: snowyMaterial(
-        maps,
-        { map: scanned.map, normalMap: scanned.normalMap, color: tint('#c3cbdd'), roughness: 0.9 },
-        { from: 0.62, to: 0.95, drift: true },
-      ),
-    }
-  }, [source, maps, mine])
+    return snowyMaterial(
+      maps,
+      { map: scanned.map, normalMap: scanned.normalMap, color: tint('#d3dbec'), roughness: 0.9 },
+      { from: 0.28, to: 0.92, drift: { ground: groundTexture(), contact: contactTexture() } },
+    )
+  }, [source, maps])
 
   useLayoutEffect(() => {
     if (!mesh.current) return

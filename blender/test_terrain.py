@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from terrain import FLAT_RADIUS, height, heightmap, rock_layout, rock_top, surface_height
+from terrain import FLAT_RADIUS, height, groundmap, heightmap, rock_instances, rock_layout, rock_top, surface_height
 
 
 class TerrainTest(unittest.TestCase):
@@ -55,7 +55,16 @@ class RockTest(unittest.TestCase):
     def test_foreground_centre_does_not_hide_the_ball(self):
         for rock in rock_layout():
             if abs(rock.x) < 3 and rock.y < -3:
-                self.assertLess(rock_top(rock), 2.5)
+                self.assertLess(rock_top(rock), 1.8)
+
+    def test_foreground_uses_only_the_rounded_scans(self):
+        front = [row for row in rock_instances() if row[2] > 4 and abs(row[0]) < 7 and row[3] >= 1.4]
+        self.assertTrue(front)
+        self.assertTrue(all(row[6] in (0, 2) for row in front))
+
+    def test_groundmap_ignores_rocks(self):
+        grid = groundmap(size=41, half=20.0)
+        self.assertAlmostEqual(grid[20 * 41 + 38], height(18.0, 0.0), places=2)
 
     def test_surface_includes_rock_domes(self):
         big = max(rock_layout(), key=lambda r: r.size)

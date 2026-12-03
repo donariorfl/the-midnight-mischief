@@ -151,8 +151,8 @@ type Snowfall = {
   /** Upward-facing amount at which snow starts and is complete. */
   from: number
   to: number
-  /** Instanced rocks also get a drift piled against their base. */
-  drift?: boolean
+  /** Rocks also get a drift banked against their base, blending into the snow around them. */
+  drift?: { ground: Texture; contact: Texture }
 }
 
 /** A scanned or tiled surface with snow settled on it: on top, in crevices, and drifted at the foot. */
@@ -161,14 +161,35 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
   material.onBeforeCompile = (shader) => {
     patch(shader, maps.salju)
     if (fall.drift) {
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float groundHeight;\nvarying float vGroundHeight;')
-        .replace('#include <fog_vertex>', '#include <fog_vertex>\nvGroundHeight = groundHeight;')
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGroundHeight;')
+      shader.uniforms.groundMap = { value: fall.drift.ground }
+      shader.uniforms.contactMap = { value: fall.drift.contact }
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        `#include <common>
+        uniform sampler2D groundMap;
+        uniform sampler2D contactMap;
+        float groundAt(vec2 p) {
+          // 161 samples across -20..20; sample texel centres.
+          return texture2D(groundMap, ((p + 20.0) / 40.0 * 160.0 + 0.5) / 161.0).r;
+        }`,
+      )
     }
+    const drift = fall.drift
+      ? `
+        float above = vWorld.y - groundAt(vWorld.xz);
+        float bank = 1.0 - smoothstep(0.02, 0.42, above + (noise3(vWorld * 2.2) - 0.5) * 0.3 + ragged * 0.12);
+        snow = max(snow, bank);
+        // Right at the foot, take on the ground's own slope so there is no crease.
+        float e = 0.25;
+        vec3 slope = normalize(vec3(
+          groundAt(vWorld.xz - vec2(e, 0.0)) - groundAt(vWorld.xz + vec2(e, 0.0)),
+          2.0 * e,
+          groundAt(vWorld.xz - vec2(0.0, e)) - groundAt(vWorld.xz + vec2(0.0, e))));`
+      : 'float bank = 0.0; vec3 slope = vec3(0.0, 1.0, 0.0);'
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
+      float snowBank = 0.0;
       {
         vec3 surface = inverseTransformDirection(normal, viewMatrix);
         vec3 shape = inverseTransformDirection(normalize(vNormal), viewMatrix);
@@ -176,20 +197,32 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
         float ragged = (noise3(vWorld * 4.0) - 0.5) * 0.45 + (noise3(vWorld * 17.0) - 0.5) * 0.25;
         float settle = shape.y * 0.65 + surface.y * 0.35 + ragged + crevice * 0.55;
         float snow = smoothstep(${fall.from.toFixed(3)}, ${fall.to.toFixed(3)}, settle);
-        ${
-          fall.drift
-            ? 'snow = max(snow, 1.0 - smoothstep(0.02, 0.13, vWorld.y - vGroundHeight + ragged * 0.3));\n        diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 0.55, vWorld.y - vGroundHeight));'
-            : ''
-        }
-        // Thin snow lets the stone show through at its edge instead of reading as paint.
-        diffuseColor.rgb = mix(diffuseColor.rgb, snowAlbedo(vWorld.xz + vWorld.y * 0.3), snow * (0.85 + 0.15 * smoothstep(0.5, 1.0, snow)));
+        // A thin frosting reaches further than the solid cover, so there is no hard outline.
+        float frost = smoothstep(${(fall.from - 0.45).toFixed(3)}, ${fall.to.toFixed(3)}, settle + (noise3(vWorld * 31.0) - 0.5) * 0.5);
+        ${drift}
+        snowBank = bank;
+        vec2 uv = mix(vWorld.xz + vWorld.y * 0.3, vWorld.xz, bank);
+        vec3 white = snowAlbedo(uv);
+        // Grain in the bare stone, where the 1k scan goes soft up close.
+        diffuseColor.rgb *= 0.8 + 0.4 * noise3(vWorld * 24.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, white, max(frost * 0.45, snow));
         roughnessFactor = mix(roughnessFactor, 0.55, snow);
-        vec3 blanket = snowNormal(normalize(mix(shape, vec3(0.0, 1.0, 0.0), 0.3)), vWorld.xz);
-        normal = normalize((viewMatrix * vec4(normalize(mix(surface, blanket, snow * 0.85)), 0.0)).xyz);
+        vec3 blanket = snowNormal(normalize(mix(mix(shape, vec3(0.0, 1.0, 0.0), 0.45), slope, bank)), vWorld.xz);
+        normal = normalize((viewMatrix * vec4(normalize(mix(surface, blanket, snow)), 0.0)).xyz);
       }`,
     )
+    if (fall.drift) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <aomap_fragment>',
+        `#include <aomap_fragment>
+        // Banked snow gets the same painted shade as the ground beside it.
+        float occlusion = mix(1.0, texture2D(contactMap, vWorld.xz / 40.0 + 0.5).r, snowBank);
+        reflectedLight.indirectDiffuse *= occlusion;
+        reflectedLight.directDiffuse *= mix(1.0, occlusion, 0.55);`,
+      )
+    }
   }
-  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${fall.drift}`
+  material.customProgramCacheKey = () => `snowy-${fall.from}-${fall.to}-${Boolean(fall.drift)}`
   return material
 }
 

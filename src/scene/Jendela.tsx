@@ -8,9 +8,12 @@ import {
   PlaneGeometry,
   PointLight,
   ShaderMaterial,
+  UniformsLib,
+  UniformsUtils,
 } from 'three'
 import windowData from '../data/windows.json'
 import { windowLevel } from '../lib/windows'
+import { moonDirection } from './materials'
 
 // x, y, z, yaw, width, height, arched, seed
 const panes = windowData as number[][]
@@ -23,12 +26,18 @@ const paneVertex = /* glsl */ `
   varying float vLevel;
   varying float vArched;
   varying float vSeed;
+  varying vec3 vWorld;
+  varying float vFogDepth;
   void main() {
     vUv = uv;
     vLevel = level;
     vArched = arched;
     vSeed = seed;
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vec4 view = viewMatrix * world;
+    vFogDepth = -view.z;
+    gl_Position = projectionMatrix * view;
   }
 `
 
@@ -37,6 +46,12 @@ const paneFragment = /* glsl */ `
   varying float vLevel;
   varying float vArched;
   varying float vSeed;
+  varying vec3 vWorld;
+  varying float vFogDepth;
+  uniform vec3 fogColor;
+  uniform float fogNear;
+  uniform float fogFar;
+  uniform vec3 moonDirection;
   void main() {
     if (vArched > 0.5 && vUv.y > 0.7 && length((vUv - vec2(0.5, 0.7)) * vec2(2.0, 3.33)) > 1.0) discard;
     float r = fract(vSeed * 0.13731);
@@ -46,8 +61,17 @@ const paneFragment = /* glsl */ `
     float person = step(0.82, r) * smoothstep(0.2, 0.14, length((vUv - vec2(0.62, 0.34)) * vec2(1.0, 0.55)));
     vec3 warm = mix(vec3(0.85, 0.27, 0.04), vec3(1.0, 0.68, 0.28), lamp) * (0.75 + lamp * 1.9);
     warm *= 1.0 - curtain * 0.55 - person * 0.8;
-    vec3 glass = vec3(0.008, 0.014, 0.035) + vec3(0.03, 0.055, 0.11) * smoothstep(0.35, 1.0, vUv.y - vUv.x * 0.4);
-    gl_FragColor = vec4(mix(glass, warm * 1.9, vLevel), 1.0);
+    // Unlit glass: the night sky reflected, shaded under the lintel, never a flat black hole.
+    float sheen = smoothstep(0.1, 1.0, vUv.y * 0.8 + vUv.x * 0.3 + (r - 0.5) * 0.5);
+    vec3 glass = mix(vec3(0.035, 0.05, 0.085), vec3(0.085, 0.13, 0.23), sheen);
+    float recess = smoothstep(0.0, 0.2, min(min(vUv.x, 1.0 - vUv.x), 1.0 - vUv.y));
+    glass *= 0.65 + 0.35 * recess;
+    vec3 color = mix(glass, warm * 1.9, vLevel);
+    // Same haze as the walls; lamps punch through most of it.
+    float haze = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.7 * vLevel);
+    float towardMoon = pow(max(dot(normalize(vWorld - cameraPosition), moonDirection), 0.0), 8.0);
+    vec3 scatter = vec3(0.05, 0.095, 0.2) * towardMoon;
+    gl_FragColor = vec4(mix(color, fogColor + scatter, haze), 1.0);
   }
 `
 
@@ -110,7 +134,13 @@ export function Jendela() {
     return {
       paneGeometry: pane,
       haloGeometry: withLevel(),
-      paneMaterial: new ShaderMaterial({ vertexShader: paneVertex, fragmentShader: paneFragment }),
+      paneMaterial: new ShaderMaterial({
+        vertexShader: paneVertex,
+        fragmentShader: paneFragment,
+        // The renderer fills the fog uniforms from the scene.
+        fog: true,
+        uniforms: { ...UniformsUtils.clone(UniformsLib.fog), moonDirection },
+      }),
       haloMaterial: new ShaderMaterial({
         vertexShader: haloVertex,
         fragmentShader: haloFragment,
