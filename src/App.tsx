@@ -8,6 +8,7 @@ import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
+import { Salju } from './scene/Salju'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
 
@@ -50,6 +51,7 @@ export default function App() {
       >
         <Kamera />
         <Langit />
+        <Salju count={quality.snowCount} />
         <Suspense fallback={null}>
           <Lembah />
         </Suspense>
