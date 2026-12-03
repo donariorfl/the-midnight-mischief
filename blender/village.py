@@ -30,7 +30,6 @@ class Window(NamedTuple):
 
 # x, y, width, depth, wall height
 _PLOTS = [
-    (-15.4, 10.6, 1.8, 1.6, 1.3),
     (-4.7, 17.6, 1.9, 1.7, 1.5),
     (-2.4, 18.6, 1.6, 1.5, 2.3),
     (-0.6, 16.0, 2.1, 1.8, 1.4),
@@ -43,13 +42,15 @@ _PLOTS = [
     (-3.9, 15.0, 1.5, 1.4, 1.0),
     (1.2, 14.6, 1.5, 1.4, 0.95),
 ]
+# Plot numbering starts at 1: plot 0 was the corner house the wolf replaced, and the rest keep their looks.
+_FIRST = 1
 _TOWER = 4
 
 
 def houses():
     return [
         House(x, y, w * 1.12, d * 1.12, h * 1.15, -math.atan2(x, y) * 0.75 + (0.42, -0.3, 0.12, -0.46)[i % 4], i % 2, i == _TOWER)
-        for i, (x, y, w, d, h) in enumerate(_PLOTS)
+        for i, (x, y, w, d, h) in enumerate(_PLOTS, start=_FIRST)
     ]
 
 

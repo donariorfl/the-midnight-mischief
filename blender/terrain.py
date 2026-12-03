@@ -76,6 +76,9 @@ _FOREGROUND = [
 def _blocks_village(x, y, size):
     if y > 8 and -7 < x < 14 and size > 0.75:
         return True
+    # The wolf's ridge stays clear (and the rest of the rocks stay where they were).
+    if math.hypot(x + 15.4, y - 10.6) < size + 1.258:
+        return True
     return any(math.hypot(x - h.x, y - h.y) < size + 0.5 * max(h.w, h.d) + 0.25 for h in houses())
 
 

@@ -105,6 +105,10 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 - Salju di batu harus menyatu sempurna dengan salju sekitarnya.
 - Sudut pandang lebih rendah.
 
+## Revisi keempat (feedback pemilik, 3 Des 2026)
+
+- Rumah di pojok kiri diganti siluet serigala yang realistis, bergerak sedikit dan berulang.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.
