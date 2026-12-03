@@ -66,6 +66,7 @@ A dipilih karena inti karyanya adalah bola yang bisa dipegang di tempat yang ter
 - Web: Three.js dengan React Three Fiber. **(usulan)**
 - Blender 5.2 lewat add-on MCP (localhost:9876): lembah, bola, bake cahaya, export glTF.
 - Cahaya semuanya live di browser (PBR, bayangan bulan statis, ambient occlusion). Diubah di revisi kedua: bake tidak bisa mencapai kualitas referensi.
+- Detail salju dibuat sendiri (`src/lib/snowDetail.ts`) karena semua scan salju berisi jejak yang terlihat berulang.
 - Batu dan tekstur: scan CC0 dari Poly Haven (`blender/fetch_assets.py`, lalu `blender/build_lembah.py`).
 - Lagu: embed Spotify, dikurasi manual. **(usulan)** Pengunjung tanpa login hanya dapat cuplikan.
 - Isi bola: 5 dunia, tiap dunia boleh punya beberapa lagu. **(usulan)**

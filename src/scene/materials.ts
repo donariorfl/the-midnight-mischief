@@ -1,7 +1,13 @@
 import { useTexture } from '@react-three/drei'
 import { useMemo } from 'react'
+import { snowDetail } from '../lib/snowDetail'
 import {
   Color,
+  DataTexture,
+  DoubleSide,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RGBAFormat,
   MeshStandardMaterial,
   type MeshStandardMaterialParameters,
   NoColorSpace,
@@ -14,7 +20,7 @@ import {
 
 export const moonDirection = { value: new Vector3(-0.3, 0.02, -0.95).normalize() }
 
-const SURFACES = ['salju', 'kerikil', 'dinding0', 'dinding1', 'atap'] as const
+const SURFACES = ['kerikil', 'dinding0', 'dinding1', 'atap'] as const
 type Surface = (typeof SURFACES)[number]
 export type Maps = Record<Surface, { color: Texture; normal: Texture; rough: Texture }>
 
@@ -42,8 +48,7 @@ export function useMaps(): Maps {
 const common = /* glsl */ `
   varying vec3 vWorld;
   uniform vec3 moonDirection;
-  uniform sampler2D snowColorMap;
-  uniform sampler2D snowNormalMap;
+  uniform sampler2D snowDetailMap;
   float hash31(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
     p *= 17.0;
@@ -57,18 +62,19 @@ const common = /* glsl */ `
       mix(mix(hash31(i + vec3(0, 0, 1)), hash31(i + vec3(1, 0, 1)), f.x), mix(hash31(i + vec3(0, 1, 1)), hash31(i + vec3(1, 1, 1)), f.x), f.y),
       f.z);
   }
-  // Two scales of the same scan, so the tiling never shows.
+  // Almost uniform white; only a very broad, faint variation in tone.
   vec3 snowAlbedo(vec2 p) {
-    float fine = texture2D(snowColorMap, p * 0.42).g;
-    float broad = texture2D(snowColorMap, p * 0.093 + 0.37).g;
-    return mix(vec3(0.42, 0.50, 0.66), vec3(0.86, 0.90, 0.98), smoothstep(0.35, 0.95, fine * 0.65 + broad * 0.45));
+    float broad = texture2D(snowDetailMap, p * 0.047 + 0.37).b;
+    return mix(vec3(0.66, 0.73, 0.88), vec3(0.80, 0.85, 0.97), smoothstep(0.25, 0.75, broad));
   }
-  // Perturbs a world normal with the snow scan, projected from above.
+  // Perturbs a world normal, projected from above. The second scale is turned so tiles never line up.
   vec3 snowNormal(vec3 n, vec2 p) {
-    vec2 a = texture2D(snowNormalMap, p * 0.42).xy * 2.0 - 1.0;
-    vec2 b = texture2D(snowNormalMap, p * 0.11 + 0.37).xy * 2.0 - 1.0;
-    vec2 t = a * 1.15 + b * 0.8;
-    return normalize(n + vec3(t.x, 0.0, -t.y));
+    vec2 wide = texture2D(snowDetailMap, p * 0.071 + 0.6).xy * 2.0 - 1.0;
+    vec2 a = texture2D(snowDetailMap, p.yx * 0.19).yx * 2.0 - 1.0;
+    vec2 b = texture2D(snowDetailMap, p * 0.71 + 0.21).xy * 2.0 - 1.0;
+    // Mostly broad, soft shapes; the grain only whispers.
+    vec2 t = wide * 0.75 + a * 0.55 + b * 0.36;
+    return normalize(n + vec3(t.x, 0.0, t.y));
   }
 `
 
@@ -81,10 +87,24 @@ const haze = /* glsl */ `
   gl_FragColor.rgb += scatter * smoothstep(8.0, 30.0, vFogDepth) * 0.5;
 `
 
-function patch(shader: WebGLProgramParametersWithUniforms, snow: Maps['salju']) {
+let detail: DataTexture | null = null
+
+function snowTexture() {
+  if (detail) return detail
+  const size = 512
+  detail = new DataTexture(snowDetail(size), size, size, RGBAFormat)
+  detail.wrapS = detail.wrapT = RepeatWrapping
+  detail.magFilter = LinearFilter
+  detail.minFilter = LinearMipmapLinearFilter
+  detail.generateMipmaps = true
+  detail.anisotropy = 8
+  detail.needsUpdate = true
+  return detail
+}
+
+function patch(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.moonDirection = moonDirection
-  shader.uniforms.snowColorMap = { value: snow.color }
-  shader.uniforms.snowNormalMap = { value: snow.normal }
+  shader.uniforms.snowDetailMap = { value: snowTexture() }
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
     .replace(
@@ -103,9 +123,9 @@ function patch(shader: WebGLProgramParametersWithUniforms, snow: Maps['salju']) 
 
 /** Snow over scanned gravel, with stones poking through in wind-scoured patches. */
 export function groundMaterial(maps: Maps, contact: Texture, windowLight: Texture, villageLight: { value: Vector3 }) {
-  const material = new MeshStandardMaterial()
+  const material = new MeshStandardMaterial({ shadowSide: DoubleSide })
   material.onBeforeCompile = (shader) => {
-    patch(shader, maps.salju)
+    patch(shader)
     shader.uniforms.windowLightMap = { value: windowLight }
     shader.uniforms.villageLight = villageLight
     shader.uniforms.contactMap = { value: contact }
@@ -163,9 +183,9 @@ type Snowfall = {
 
 /** A scanned or tiled surface with snow settled on it: on top, in crevices, and drifted at the foot. */
 export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParameters, fall: Snowfall) {
-  const material = new MeshStandardMaterial(parameters)
+  const material = new MeshStandardMaterial({ ...parameters, shadowSide: DoubleSide })
   material.onBeforeCompile = (shader) => {
-    patch(shader, maps.salju)
+    patch(shader)
     if (fall.drift) {
       shader.uniforms.groundMap = { value: fall.drift.ground }
       shader.uniforms.contactMap = { value: fall.drift.contact }

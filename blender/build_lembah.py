@@ -34,7 +34,7 @@ DATA = ROOT / "src" / "data"
 # (source asset, triangle budget). The last one is the pebble.
 ROCKS = [("namaqualand_boulder_05", 7000), ("boulder_01", 5000),
          ("namaqualand_boulder_04", 7000), ("namaqualand_boulder_05", 4000), ("rock_09", 160)]
-SURFACES = {"snow_02": "salju", "rocks_ground_02": "kerikil", "rustic_stone_wall_02": "dinding0",
+SURFACES = {"rocks_ground_02": "kerikil", "rustic_stone_wall_02": "dinding0",
             "medieval_blocks_05": "dinding1", "clay_roof_tiles_02": "atap"}
 
 

@@ -54,7 +54,7 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
       ref={light}
       position={[0, HOVER, 0]}
       color="#ffe2c4"
-      intensity={15}
+      intensity={10}
       distance={12}
       decay={1.5}
       castShadow={shadows}
