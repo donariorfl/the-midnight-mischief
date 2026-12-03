@@ -1,4 +1,3 @@
-import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { AdditiveBlending, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three'
@@ -56,7 +55,6 @@ export function Bola() {
   const lamp = useRef<PointLight>(null)
   const halo = useRef<Sprite>(null)
   const shade = useRef<Mesh>(null)
-  const label = useRef<HTMLDivElement>(null)
   const hover = useRef(false)
   const magnet = useMemo(() => ({ offset: new Vector2(), ray: new Vector3(), hit: new Vector3() }), [])
   const pointer = usePointer()
@@ -81,7 +79,6 @@ export function Bola() {
     if (!root.current || !body.current || !gift.current || !lamp.current) return
     const time = state.clock.elapsedTime
     const step = Math.min(dt, 0.05)
-    const { phase } = live.ritual
     const { energy, solid, size: scale } = live.motion
 
     // Drawn a little toward a cursor that comes near.
@@ -147,14 +144,6 @@ export function Bola() {
       shade.current.position.x = ORB_POSITION[0] + magnet.offset.x
       ;(shade.current.material as MeshBasicMaterial).opacity = solid
     }
-    if (label.current) {
-      // The words stay put while fading, so nothing blinks.
-      const away = phase === 'stopping' || phase === 'locked'
-      const text = phase === 'rolling' ? 'Release to stop' : 'Hold'
-      if (!away && label.current.textContent !== text) label.current.textContent = text
-      label.current.dataset.away = away ? 'yes' : ''
-      label.current.style.setProperty('--charge', String(energy))
-    }
   })
 
   return (
@@ -208,11 +197,6 @@ export function Bola() {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
 
-        <Html position={[0, -ORB_RADIUS - 0.4, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-          <div ref={label} className="tahan">
-            Hold
-          </div>
-        </Html>
       </group>
     </>
   )
