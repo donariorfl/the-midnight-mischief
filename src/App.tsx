@@ -10,6 +10,7 @@ import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
 import { Memuat } from './Memuat'
 import { CahayaCursor } from './scene/CahayaCursor'
+import { Fokus } from './scene/Fokus'
 import { Kamera } from './scene/Kamera'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
@@ -61,6 +62,7 @@ export default function App() {
           <Lembah />
         </Suspense>
         <EffectComposer multisampling={0}>
+          {quality.effects ? <Fokus /> : <></>}
           <Bloom mipmapBlur luminanceThreshold={0.8} intensity={quality.effects ? 0.8 : 0.5} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           <Vignette offset={0.25} darkness={0.65} />
