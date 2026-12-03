@@ -1,10 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { Color, LatheGeometry, Vector2 } from 'three'
+import { Color, LatheGeometry, MathUtils, Vector2 } from 'three'
 import { beamAxis, LAMP_HEIGHT, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT, TOWER_SINK } from '../lib/lighthouse'
+import { lighthouseSpeed } from '../lib/ritual'
 import { tune } from '../lib/tuning'
 import { beamUniforms, syncTuning } from './beamLight'
 import { type Maps, snowyMaterial, tint, useMaps } from './materials'
+import { live } from './ritualState'
 import { groundAt } from './stage'
 
 const SHAFT = LIGHTHOUSE_HEIGHT * 0.7
@@ -88,9 +90,13 @@ export function Mercusuar() {
 
   // Accumulated with a capped step, so returning to a hidden tab does not jump the beam.
   const angle = useRef(0)
+  const speed = useRef(1)
 
   useFrame((_, dt) => {
-    angle.current = (angle.current + (Math.min(dt, 0.05) / tune.putaran) * Math.PI * 2) % (Math.PI * 2)
+    const step = Math.min(dt, 0.05)
+    // Spins up with the globe, and winds down gently afterwards.
+    speed.current = MathUtils.damp(speed.current, lighthouseSpeed(live.ritual.charge), 2.5, step)
+    angle.current = (angle.current + ((step * speed.current) / tune.putaran) * Math.PI * 2) % (Math.PI * 2)
     syncTuning(tune)
     beamUniforms.beamOrigin.value.set(x, y + LAMP, z)
     beamUniforms.beamAxisA.value.set(...beamAxis(angle.current, 1, tune.miring))

@@ -4,6 +4,7 @@ import {
   AdditiveBlending,
   InstancedBufferAttribute,
   InstancedMesh,
+  MathUtils,
   Object3D,
   PlaneGeometry,
   ShaderMaterial,
@@ -11,7 +12,10 @@ import {
   UniformsUtils,
 } from 'three'
 import windowData from '../data/windows.json'
+import { darkHouses } from '../lib/ritual'
 import { windowLevel } from '../lib/windows'
+import { HOUSE_IDS } from './Ritual'
+import { live } from './ritualState'
 import { stretchOf, villageLight } from './contact'
 import { moonDirection } from './materials'
 
@@ -113,6 +117,7 @@ export function Jendela() {
   const glass = useRef<InstancedMesh>(null)
   const halo = useRef<InstancedMesh>(null)
   const levels = useMemo(() => new Float32Array(panes.length), [])
+  const houseLight = useMemo(() => new Map(HOUSE_IDS.map((id) => [id, 1])), [])
 
   const { paneGeometry, haloGeometry, paneMaterial, haloMaterial } = useMemo(() => {
     const withLevel = () => {
@@ -148,10 +153,16 @@ export function Jendela() {
     if (halo.current) place(halo.current, 0.16, (w, h) => [w * 4.5, h * 3.2])
   }, [])
 
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const time = state.clock.elapsedTime
+    // Whole houses go dark, one after another, while the globe is held.
+    const dark = darkHouses(live.ritual.charge, HOUSE_IDS.length)
+    HOUSE_IDS.forEach((id, i) => {
+      const target = (live.order[i] ?? i) < dark ? 0 : 1
+      houseLight.set(id, MathUtils.damp(houseLight.get(id)!, target, 14, Math.min(dt, 0.05)))
+    })
     panes.forEach((pane, i) => {
-      levels[i] = windowLevel(time, pane[7])
+      levels[i] = windowLevel(time, pane[7]) * houseLight.get(pane[8])!
     })
     paneGeometry.attributes.level.needsUpdate = true
     haloGeometry.attributes.level.needsUpdate = true

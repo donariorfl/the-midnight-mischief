@@ -9,6 +9,7 @@ import { pickQuality } from './lib/quality'
 import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
 import { Memuat } from './Memuat'
+import { Bola } from './scene/Bola'
 import { CahayaCursor } from './scene/CahayaCursor'
 import { Fokus } from './scene/Fokus'
 import { Kamera } from './scene/Kamera'
@@ -16,6 +17,7 @@ import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
 import { Mercusuar } from './scene/Mercusuar'
 import { OklusiSorot } from './scene/OklusiSorot'
+import { Ritual } from './scene/Ritual'
 import { Salju } from './scene/Salju'
 import { Sorot } from './scene/Sorot'
 import { CAMERA } from './scene/stage'
@@ -46,6 +48,7 @@ export default function App() {
   return (
     <LoadBoundary fallback={<p className="notice">Gagal memuat lembah. Coba muat ulang.</p>}>
       <Canvas
+        onContextMenu={(event) => event.preventDefault()}
         dpr={Math.min(dpr, window.devicePixelRatio)}
         shadows="percentage"
         camera={{ position: CAMERA, fov: 40 }}
@@ -57,6 +60,7 @@ export default function App() {
           onIncline={() => setDpr((current) => nextDpr(current, 'up', Math.min(quality.maxDpr, 1.75)))}
           flipflops={3}
         />
+        <Ritual />
         <Kamera />
         <OklusiSorot />
         <Langit shadowSize={quality.effects ? 4096 : 2048} />
@@ -65,6 +69,7 @@ export default function App() {
         <Suspense fallback={null}>
           <Lembah />
           <Mercusuar />
+          <Bola />
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}

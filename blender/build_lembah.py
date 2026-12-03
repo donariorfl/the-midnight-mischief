@@ -301,7 +301,7 @@ def main():
     houses = village.houses()
     dump("windows.json", [
         [round(v, 3) for v in (w.x, terrain.height(houses[w.house].x, houses[w.house].y) + w.lift, -w.y, w.yaw, w.w, w.h)]
-        + [int(w.arched), w.seed]
+        + [int(w.arched), w.seed, w.house]
         for w in village.windows()
     ])
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "blindbox.blend"), copy=True)

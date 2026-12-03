@@ -28,3 +28,21 @@ body,
 canvas {
   touch-action: none;
 }
+
+.tahan {
+  padding: 6px 14px 6px 18px;
+  border-radius: 999px;
+  background: rgba(8, 14, 34, 0.5);
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #f5f8ff;
+  opacity: calc(0.7 + var(--charge, 0) * 0.3);
+  text-shadow: 0 1px 3px rgba(3, 6, 16, 0.9);
+  box-shadow: 0 0 calc(var(--charge, 0) * 26px) rgba(255, 190, 120, calc(var(--charge, 0) * 0.9));
+}
+
+.tahan:empty {
+  display: none;
+}

@@ -5,6 +5,7 @@ import { Matrix4, type PerspectiveCamera, Uniform, Vector2, Vector3 } from 'thre
 import { beamFlare } from '../lib/lighthouse'
 import { tune } from '../lib/tuning'
 import { beamCommon, beamUniforms } from './beamLight'
+import { live } from './ritualState'
 
 /*
  * The lighthouse light as light in air: for every pixel, march the part of the view ray that lies
@@ -170,7 +171,8 @@ export function Sorot({ steps }: { steps: number }) {
     scratch.toCamera.copy(camera.position).sub(lamp)
     set('lampDistance').value = scratch.toCamera.length()
     const toCamera = scratch.toCamera.setY(0).normalize().toArray()
-    set('flare').value = Math.max(
+    // Spinning fast, each pass flashes more gently.
+    set('flare').value = (1 - live.ritual.charge * 0.55) * Math.max(
       beamFlare(beamUniforms.beamAxisA.value.toArray(), toCamera, tune.tajam),
       beamFlare(beamUniforms.beamAxisB.value.toArray(), toCamera, tune.tajam),
     )

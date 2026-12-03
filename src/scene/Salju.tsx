@@ -3,12 +3,16 @@ import { useMemo, useRef } from 'react'
 import { BufferAttribute, Points, ShaderMaterial } from 'three'
 import { advanceTime, createSnow, flakeFade, stepSnow } from '../lib/snow'
 import { beamCommon, beamUniforms } from './beamLight'
+import { orbUniforms } from './ritualState'
 import { groundAt } from './stage'
 
 const BOUNDS = { halfWidth: 18, top: 12, floor: -0.5 }
 
 const vertexShader = /* glsl */ `
   ${beamCommon}
+  uniform vec3 orbPosition;
+  uniform float orbPull;
+  uniform float orbSpin;
   varying float vLit;
   uniform float time;
   uniform float pixelRatio;
@@ -24,6 +28,14 @@ const vertexShader = /* glsl */ `
     vec3 p = position;
     p.x += gust + sin(time * 0.9 + seed) * 0.18;
     p.z += cos(time * 0.7 + seed * 1.3) * 0.16;
+    // The globe draws the falling snow in, swirling, while it is held.
+    if (orbPull > 0.0) {
+      vec3 away = p - orbPosition;
+      float k = orbPull * exp(-length(away) * 0.045);
+      float turn = orbSpin * k + k * 2.5;
+      away.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * away.xz;
+      p = orbPosition + away * (1.0 - 0.86 * k);
+    }
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     // Flakes inside a beam blaze: this is what makes the light feel like it is around us.
     vLit = min(1.0, (beamReach(p, beamAxisA, beamMatrixA, beamMapA, tuneSebar) + beamReach(p, beamAxisB, beamMatrixB, beamMapB, tuneSebar)) * 3.0 * tuneButiran);
@@ -70,7 +82,7 @@ export function Salju({ count }: { count: number }) {
     for (let i = 0; i < count; i++) snow.speeds[i] *= 0.65 + sizes[i] * 0.28
     return { ...snow, sizes, fades: new Float32Array(count) }
   }, [count])
-  const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 }, ...beamUniforms }), [])
+  const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 }, ...beamUniforms, ...orbUniforms }), [])
 
   useFrame((_, dt) => {
     if (!points.current || !material.current) return

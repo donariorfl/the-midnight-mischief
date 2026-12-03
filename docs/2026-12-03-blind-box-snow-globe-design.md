@@ -119,6 +119,15 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 - Saat lembah diam, semua jendela menyala. Mati-nyala baru terjadi saat spinning slot.
 - Cahaya mercusuar harus realistis, termasuk saat menyorot ke kamera.
 
+## Tahap 2: bola kaca (disetujui pemilik, 4 Des 2026)
+
+- Bola kaca bersalju ukuran sedang melayang di tengah cekungan; isinya kado merah berpita hijau.
+- Diam: melayang, salju di dalam berputar pelan, tulisan kecil "Tahan". Hover: lebih terang dan miring mengikuti cursor.
+- Ditahan 3 detik sampai penuh: salju dalam mengamuk, cahaya terkumpul, salju lembah tersedot, kamera maju sedikit.
+- Lampu mati per rumah (bukan per jendela), urutan acak, makin lama makin rapat.
+- Mercusuar makin cepat sampai maksimal 5x (2,2 detik per putaran).
+- Dilepas sebelum penuh: kembali tenang. Dilepas saat penuh: ledakan cahaya (rolling slot menyusul di tahap berikutnya).
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.
