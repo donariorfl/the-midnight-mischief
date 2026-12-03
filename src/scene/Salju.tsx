@@ -2,11 +2,14 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { BufferAttribute, Points, ShaderMaterial } from 'three'
 import { advanceTime, createSnow, flakeFade, stepSnow } from '../lib/snow'
+import { beamCommon, beamUniforms } from './beamLight'
 import { groundAt } from './stage'
 
 const BOUNDS = { halfWidth: 18, top: 12, floor: -0.5 }
 
 const vertexShader = /* glsl */ `
+  ${beamCommon}
+  varying float vLit;
   uniform float time;
   uniform float pixelRatio;
   attribute float flakeSize;
@@ -22,8 +25,10 @@ const vertexShader = /* glsl */ `
     p.x += gust + sin(time * 0.9 + seed) * 0.18;
     p.z += cos(time * 0.7 + seed * 1.3) * 0.16;
     vec4 view = modelViewMatrix * vec4(p, 1.0);
+    // Flakes inside a beam blaze: this is what makes the light feel like it is around us.
+    vLit = min(1.0, (beamReach(p, beamAxisA, beamMatrixA, beamMapA, 0.08) + beamReach(p, beamAxisB, beamMatrixB, beamMapB, 0.08)) * 3.0);
     float depth = -view.z;
-    float size = flakeSize * pixelRatio * 52.0 / max(depth, 0.1);
+    float size = flakeSize * pixelRatio * 52.0 / max(depth, 0.1) * (1.0 + vLit * 0.6);
     // Sub-pixel flakes twinkle as they move, so keep a minimum size and fade them instead.
     float smallest = 1.6 * pixelRatio;
     float faint = clamp(size / smallest, 0.0, 1.0);
@@ -37,6 +42,7 @@ const vertexShader = /* glsl */ `
 `
 
 const fragmentShader = /* glsl */ `
+  varying float vLit;
   varying float vAlpha;
   varying float vSoft;
   varying float vAngle;
@@ -45,9 +51,9 @@ const fragmentShader = /* glsl */ `
     q = mat2(cos(vAngle), -sin(vAngle), sin(vAngle), cos(vAngle)) * q;
     // A soft, slightly oval clump that tumbles, rather than a perfect dot.
     float d = length(q * vec2(1.0, 1.35));
-    float alpha = smoothstep(0.48, mix(0.08, 0.0, vSoft), d) * vAlpha;
+    float alpha = smoothstep(0.48, mix(0.08, 0.0, vSoft), d) * min(1.0, vAlpha * (1.0 + vLit * 1.6));
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(0.82, 0.88, 1.0, alpha);
+    gl_FragColor = vec4(mix(vec3(0.82, 0.88, 1.0), vec3(2.6, 2.3, 1.7), vLit), alpha);
     #include <colorspace_fragment>
   }
 `
@@ -64,7 +70,7 @@ export function Salju({ count }: { count: number }) {
     for (let i = 0; i < count; i++) snow.speeds[i] *= 0.65 + sizes[i] * 0.28
     return { ...snow, sizes, fades: new Float32Array(count) }
   }, [count])
-  const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 } }), [])
+  const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 }, ...beamUniforms }), [])
 
   useFrame((_, dt) => {
     if (!points.current || !material.current) return

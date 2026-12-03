@@ -3,17 +3,16 @@ import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { useEffect, useMemo } from 'react'
 import { Matrix4, type PerspectiveCamera, Uniform, Vector2, Vector3 } from 'three'
 import { beamFlare } from '../lib/lighthouse'
-import { beam } from './materials'
+import { beamCommon, beamUniforms } from './beamLight'
 
 /*
  * The lighthouse light as light in air: for every pixel, march the part of the view ray that lies
  * inside the cone, stopping at whatever solid thing is there. Plus the glare when it looks at us.
  */
 const fragmentShader = /* glsl */ `
+  ${beamCommon}
   uniform mat4 beamProjectionInverse;
   uniform mat4 beamCameraWorld;
-  uniform vec3 lampPosition;
-  uniform vec3 lampDirection;
   uniform vec2 lampOnScreen;
   uniform float lampDistance;
   uniform float flare;
@@ -37,9 +36,10 @@ const fragmentShader = /* glsl */ `
   }
 
   // Light gathered along the view ray from one cone of light.
-  float shaft(vec3 origin, vec3 ray, float solid, vec3 axis, float reach, float jitter) {
+  float shaft(vec3 origin, vec3 ray, float solid, vec3 axis, mat4 matrix, sampler2D map, float jitter) {
+    const float reach = 44.0;
     float back = THROAT / tan(HALF_ANGLE);
-    vec3 apex = lampPosition - axis * back;
+    vec3 apex = beamOrigin - axis * back;
     vec3 o = origin - apex;
     float c2 = cos(HALF_ANGLE) * cos(HALF_ANGLE);
     float dv = dot(ray, axis);
@@ -71,7 +71,7 @@ const fragmentShader = /* glsl */ `
     float sum = 0.0;
     for (int i = 0; i < STEPS; i++) {
       vec3 p = origin + ray * (near + (float(i) + jitter) * stepLength);
-      vec3 fromLamp = p - lampPosition;
+      vec3 fromLamp = p - beamOrigin;
       float along = dot(fromLamp, axis);
       if (along < 0.0 || along > reach) continue;
       float width = THROAT + along * tan(HALF_ANGLE);
@@ -83,9 +83,18 @@ const fragmentShader = /* glsl */ `
       // Drifting snow dust gives the light something to catch on.
       vec3 drift = p * 1.15 + vec3(-seconds * 0.7, seconds * 0.35, seconds * 0.15);
       float dust = 0.62 + 0.55 * mist(drift) + 0.25 * mist(drift * 3.1);
-      sum += profile * falloff * dust * stepLength;
+      // Whatever stands between the lamp and this bit of air leaves it dark.
+      // Air right against the lens is out of focus and adds little.
+      float lens = smoothstep(1.5, 12.0, near + (float(i) + jitter) * stepLength);
+      sum += profile * falloff * dust * stepLength * lens * beamClear(p, matrix, map);
     }
     return sum;
+  }
+
+  // Air scatters mostly forward, so a beam coming at the eye is far brighter than one side on.
+  float scatter(float c) {
+    float g = 0.55;
+    return 0.85 + 0.15 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
   }
 
   void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
@@ -97,15 +106,13 @@ const fragmentShader = /* glsl */ `
     float solid = depth >= 0.99999 ? 200.0 : length(world - origin);
     float jitter = fract(sin(dot(uv * resolution + fract(seconds), vec2(12.9898, 78.233))) * 43758.5453);
 
-    // Air scatters mostly forward, so a beam coming at the eye is far brighter than one side on.
-    float g = 0.5;
-    float forward = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(lampDirection, -ray), 1.5);
-    float backward = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(-lampDirection, -ray), 1.5);
-
-    float main_ = shaft(origin, ray, solid, lampDirection, 30.0, jitter);
-    float rear = shaft(origin, ray, solid, -lampDirection, 12.0, jitter);
-    vec3 light = vec3(0.86, 0.93, 1.06) * (main_ * (0.6 + 0.4 * forward) * 1.35 + rear * (0.6 + 0.4 * backward) * 0.45);
-    vec3 color = inputColor.rgb + light / (1.0 + light * 0.35);
+    // Both beams are the same lamp, so they get exactly the same treatment.
+    float a = shaft(origin, ray, solid, beamAxisA, beamMatrixA, beamMapA, jitter) * scatter(dot(beamAxisA, -ray));
+    float b = shaft(origin, ray, solid, beamAxisB, beamMatrixB, beamMapB, jitter) * scatter(dot(beamAxisB, -ray));
+    vec3 light = vec3(0.86, 0.93, 1.06) * (a + b) * 1.15;
+    // Soft shoulder: side beams stay as they are, a beam in our eyes cannot burn the whole picture out.
+    light /= 1.0 + max(light - 0.35, 0.0) * 1.5;
+    vec3 color = inputColor.rgb + light;
 
     // Glare: only while the lamp itself is in sight.
     float seen = 0.0;
@@ -114,18 +121,14 @@ const fragmentShader = /* glsl */ `
       vec4 at = beamProjectionInverse * vec4(lampOnScreen * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
       seen = d >= 0.99999 || length(at.xyz / at.w) > lampDistance - 1.2 ? 1.0 : 0.15;
     }
+    // Glare as an eye sees it: only soft, layered bloom around the lamp and a gentle lift of the air.
     vec2 q = (uv - lampOnScreen) * vec2(resolution.x / resolution.y, 1.0);
-    float r = length(q);
-    float angle = atan(q.y, q.x);
-    float core = 0.0006 / (r * r + 0.00045);
-    float halo = exp(-r * 8.5) * 0.45;
-    float streak = exp(-abs(q.y) * 340.0) * exp(-abs(q.x) * 3.2);
-    float rays = pow(abs(sin(angle * 3.0 + 0.35)), 60.0) * exp(-r * 9.0) + pow(abs(sin(angle * 7.0 - 0.8)), 90.0) * exp(-r * 14.0) * 0.6;
-    float ring = smoothstep(0.018, 0.0, abs(r - 0.17)) * 0.1;
-    vec3 glare = vec3(1.0, 0.9, 0.72) * (core * (0.12 + flare) + halo * (0.1 + flare * 0.9) + rays * flare * 0.45)
-      + vec3(0.65, 0.8, 1.0) * (streak * (0.05 + flare * 1.1) + ring * flare);
-    // A faint veil over everything, the way a lens washes out when a lamp looks into it.
-    glare += vec3(0.11, 0.1, 0.085) * flare * exp(-r * 2.6);
+    float r2 = dot(q, q);
+    float core = exp(-r2 * 2200.0) * (0.25 + 2.2 * flare);
+    float inner = exp(-r2 * 220.0) * (0.12 + 0.9 * flare);
+    float outer = exp(-r2 * 22.0) * (0.02 + 0.2 * flare);
+    float veil = exp(-r2 * 2.2) * flare * 0.04;
+    vec3 glare = vec3(1.0, 0.92, 0.76) * (core + inner) + vec3(0.8, 0.86, 1.0) * (outer + veil);
     outputColor = vec4(color + glare * seen, inputColor.a);
   }
 `
@@ -139,8 +142,8 @@ class BeamEffect extends Effect {
       uniforms: new Map<string, Uniform>([
         ['beamProjectionInverse', new Uniform(new Matrix4())],
         ['beamCameraWorld', new Uniform(new Matrix4())],
-        ['lampPosition', new Uniform(new Vector3())],
-        ['lampDirection', new Uniform(new Vector3(1, 0, 0))],
+        // Shared objects, so air, surfaces and snow always agree.
+        ...(Object.entries(beamUniforms) as [string, Uniform][]),
         ['lampOnScreen', new Uniform(new Vector2(-9, -9))],
         ['lampDistance', new Uniform(30)],
         ['flare', new Uniform(0)],
@@ -161,13 +164,16 @@ export function Sorot({ steps }: { steps: number }) {
     camera.updateMatrixWorld()
     set('beamProjectionInverse').value.copy(camera.projectionMatrixInverse)
     set('beamCameraWorld').value.copy(camera.matrixWorld)
-    set('lampPosition').value.copy(beam.origin.value)
-    set('lampDirection').value.copy(beam.direction.value).setY(-0.025).normalize()
-    scratch.screen.copy(beam.origin.value).project(camera)
+    const lamp = beamUniforms.beamOrigin.value
+    scratch.screen.copy(lamp).project(camera)
     set('lampOnScreen').value.set((scratch.screen.x + 1) / 2, (scratch.screen.y + 1) / 2)
-    scratch.toCamera.copy(camera.position).sub(beam.origin.value)
+    scratch.toCamera.copy(camera.position).sub(lamp)
     set('lampDistance').value = scratch.toCamera.length()
-    set('flare').value = beamFlare(beam.direction.value.toArray(), scratch.toCamera.setY(0).toArray())
+    const toCamera = scratch.toCamera.normalize().toArray()
+    set('flare').value = Math.max(
+      beamFlare(beamUniforms.beamAxisA.value.toArray(), toCamera),
+      beamFlare(beamUniforms.beamAxisB.value.toArray(), toCamera),
+    )
     set('seconds').value = state.clock.elapsedTime
   })
 

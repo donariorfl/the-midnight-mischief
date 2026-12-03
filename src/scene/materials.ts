@@ -1,6 +1,7 @@
 import { useTexture } from '@react-three/drei'
 import { useMemo } from 'react'
 import { snowDetail } from '../lib/snowDetail'
+import { beamCommon, beamSurface, beamUniforms } from './beamLight'
 import {
   Color,
   ShaderChunk,
@@ -106,6 +107,7 @@ function snowTexture() {
 function patch(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.moonDirection = moonDirection
   shader.uniforms.snowDetailMap = { value: snowTexture() }
+  Object.assign(shader.uniforms, beamUniforms)
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
     .replace(
@@ -118,7 +120,14 @@ function patch(shader: WebGLProgramParametersWithUniforms) {
       vWorld = (modelMatrix * worldPosition_).xyz;`,
     )
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${common}`)
+    .replace('#include <common>', `#include <common>\n${common}\n${beamCommon}\n${beamSurface}`)
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      // The lighthouse sweeping over whatever faces it.
+      vec3 sweptNormal = inverseTransformDirection(normal, viewMatrix);
+      totalEmissiveRadiance += (diffuseColor.rgb + 0.015) * vec3(1.0, 0.95, 0.82) * beamOnSurface(vWorld, sweptNormal) * 4.5;`,
+    )
     .replace('#include <fog_fragment>', haze)
 }
 
@@ -193,10 +202,7 @@ const withoutPointLights = ShaderChunk.lights_fragment_begin.replace(
   '#if 0',
 )
 
-/** Where the lighthouse lamp is and where it points, shared with whatever its beam sweeps. */
-export const beam = { origin: { value: new Vector3() }, direction: { value: new Vector3(1, 0, 0) } }
-
-// Moonlight and beam on buildings: form comes from which way each face looks.
+// Moonlight on buildings: form comes from which way each face looks.
 const buildingLight = /* glsl */ `
   {
     vec3 n = inverseTransformDirection(normal, viewMatrix);
@@ -211,11 +217,6 @@ const buildingLight = /* glsl */ `
     // A thin silver edge where a surface turns away toward the moon behind.
     float edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * max(-n.x, 0.0);
     totalEmissiveRadiance += vec3(0.16, 0.24, 0.45) * edge;
-    // The lighthouse beam, only on faces turned toward the lamp.
-    vec3 fromLamp = vWorld - beamOrigin;
-    float swept = pow(max(dot(normalize(fromLamp.xz), beamDirection.xz), 0.0), 60.0);
-    float faces = max(dot(n, -normalize(fromLamp)), 0.0);
-    totalEmissiveRadiance += (stone + 0.02) * vec3(1.0, 0.93, 0.78) * swept * faces * 3.2 / (1.0 + length(fromLamp) * 0.05);
   }
 `
 
@@ -227,10 +228,7 @@ export function snowyMaterial(maps: Maps, parameters: MeshStandardMaterialParame
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', withoutPointLights)
     }
     if (fall.moonlit) {
-      shader.uniforms.beamOrigin = beam.origin
-      shader.uniforms.beamDirection = beam.direction
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 beamOrigin;\nuniform vec3 beamDirection;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${buildingLight}`)
         // Less haze than the land, so the lit and shaded sides survive the distance.
         .replace('float hazeAmount = smoothstep(fogNear, fogFar, vFogDepth);', 'float hazeAmount = smoothstep(fogNear, fogFar, vFogDepth) * 0.6;')

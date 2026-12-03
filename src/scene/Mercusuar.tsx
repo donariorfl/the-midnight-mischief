@@ -1,13 +1,14 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { Color, LatheGeometry, Vector2 } from 'three'
-import { beamAngle, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT } from '../lib/lighthouse'
-import { beam, type Maps, snowyMaterial, tint, useMaps } from './materials'
+import { beamAngle, beamAxis, LAMP_HEIGHT, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT, TOWER_SINK } from '../lib/lighthouse'
+import { beamUniforms } from './beamLight'
+import { type Maps, snowyMaterial, tint, useMaps } from './materials'
 import { groundAt } from './stage'
 
 const SHAFT = LIGHTHOUSE_HEIGHT * 0.7
 const GALLERY = SHAFT + 0.1
-const LAMP = GALLERY + 0.42
+const LAMP = LAMP_HEIGHT
 
 function Menara({ maps }: { maps: Maps }) {
   const parts = useMemo(() => {
@@ -82,12 +83,13 @@ function Menara({ maps }: { maps: Maps }) {
 export function Mercusuar() {
   const maps = useMaps()
   const [x, z] = LIGHTHOUSE_SPOT
-  const y = groundAt(x, z) - 0.15
+  const y = groundAt(x, z) - TOWER_SINK
 
   useFrame((state) => {
     const angle = beamAngle(state.clock.elapsedTime)
-    beam.origin.value.set(x, y + LAMP, z)
-    beam.direction.value.set(Math.cos(angle), 0, -Math.sin(angle))
+    beamUniforms.beamOrigin.value.set(x, y + LAMP, z)
+    beamUniforms.beamAxisA.value.set(...beamAxis(angle, 1))
+    beamUniforms.beamAxisB.value.set(...beamAxis(angle, -1))
   })
 
   return (

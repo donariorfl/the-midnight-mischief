@@ -12,6 +12,7 @@ import {
 } from 'three'
 import rockData from '../data/rocks.json'
 import { isDetailed } from '../lib/budget'
+import { OCCLUDER_LAYER } from './beamLight'
 import { contactTexture, villageLight, windowLightTexture } from './contact'
 import { Desa } from './Desa'
 import { groundMaterial, type Maps, snowyMaterial, tint, useMaps } from './materials'
@@ -28,6 +29,7 @@ function Tanah({ maps }: { maps: Maps }) {
     copy.traverse((object) => {
       if (!(object instanceof Mesh)) return
       object.material = material
+      object.layers.enable(OCCLUDER_LAYER)
       object.receiveShadow = true
       object.castShadow = true
     })

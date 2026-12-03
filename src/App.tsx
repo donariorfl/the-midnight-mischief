@@ -15,6 +15,7 @@ import { Kamera } from './scene/Kamera'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
 import { Mercusuar } from './scene/Mercusuar'
+import { OklusiSorot } from './scene/OklusiSorot'
 import { Salju } from './scene/Salju'
 import { Sorot } from './scene/Sorot'
 import { CAMERA } from './scene/stage'
@@ -57,6 +58,7 @@ export default function App() {
           flipflops={3}
         />
         <Kamera />
+        <OklusiSorot />
         <Langit shadowSize={quality.effects ? 4096 : 2048} />
         <CahayaCursor shadows={quality.effects} />
         <Salju count={quality.snowCount} />

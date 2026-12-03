@@ -1,6 +1,7 @@
 import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
 import { DoubleSide, Mesh } from 'three'
+import { OCCLUDER_LAYER } from './beamLight'
 import { villageLight, windowLightTexture } from './contact'
 import { Jendela } from './Jendela'
 import { type Maps, snowyMaterial, tint } from './materials'
@@ -39,6 +40,7 @@ export function Desa({ maps }: { maps: Maps }) {
       const name = (object.material as { name: string }).name as keyof typeof materials
       object.material = materials[name] ?? materials.Batu
       object.castShadow = true
+      object.layers.enable(OCCLUDER_LAYER)
       object.receiveShadow = true
     })
     return copy
