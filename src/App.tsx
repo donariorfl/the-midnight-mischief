@@ -16,6 +16,7 @@ import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
 import { Mercusuar } from './scene/Mercusuar'
 import { Salju } from './scene/Salju'
+import { Sorot } from './scene/Sorot'
 import { CAMERA } from './scene/stage'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
@@ -65,6 +66,7 @@ export default function App() {
         </Suspense>
         <EffectComposer multisampling={0}>
           {quality.effects ? <Fokus /> : <></>}
+          <Sorot steps={quality.effects ? 28 : 14} />
           <Bloom mipmapBlur luminanceThreshold={0.8} intensity={quality.effects ? 0.8 : 0.5} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           <Vignette offset={0.25} darkness={0.65} />

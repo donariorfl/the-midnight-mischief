@@ -1,72 +1,13 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import {
-  AdditiveBlending,
-  Color,
-  CylinderGeometry,
-  DoubleSide,
-  Group,
-  LatheGeometry,
-  ShaderMaterial,
-  Sprite,
-  SpriteMaterial,
-  Vector2,
-  Vector3,
-} from 'three'
-import { beamAngle, beamFlare, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT } from '../lib/lighthouse'
+import { useMemo } from 'react'
+import { Color, LatheGeometry, Vector2 } from 'three'
+import { beamAngle, LIGHTHOUSE_HEIGHT, LIGHTHOUSE_SPOT } from '../lib/lighthouse'
 import { beam, type Maps, snowyMaterial, tint, useMaps } from './materials'
-import { groundAt, radialTexture } from './stage'
+import { groundAt } from './stage'
 
 const SHAFT = LIGHTHOUSE_HEIGHT * 0.7
 const GALLERY = SHAFT + 0.1
 const LAMP = GALLERY + 0.42
-const BEAM_LENGTH = 17
-
-const beamShader = {
-  vertexShader: /* glsl */ `
-    varying float vAlong;
-    varying vec3 vNormalView;
-    varying vec3 vView;
-    void main() {
-      // The cone's far end is the top of the cylinder it was made from.
-      vAlong = uv.y;
-      vec4 view = modelViewMatrix * vec4(position, 1.0);
-      vView = view.xyz;
-      vNormalView = normalMatrix * normal;
-      gl_Position = projectionMatrix * view;
-    }
-  `,
-  fragmentShader: /* glsl */ `
-    uniform float strength;
-    varying float vAlong;
-    varying vec3 vNormalView;
-    varying vec3 vView;
-    void main() {
-      // Thickest through the middle of the cone, vanishing at its edges and far end.
-      float through = pow(abs(dot(normalize(vNormalView), normalize(vView))), 2.4);
-      float fade = pow(1.0 - vAlong, 1.6) * smoothstep(0.0, 0.03, vAlong);
-      gl_FragColor = vec4(vec3(0.85, 0.9, 1.0) * through * fade * strength, 1.0);
-    }
-  `,
-}
-
-function beamMesh(length: number, spread: number) {
-  const geometry = new CylinderGeometry(spread, 0.14, length, 40, 24, true)
-  // Lay the cone along +x with its narrow end at the lamp.
-  geometry.rotateZ(-Math.PI / 2)
-  geometry.translate(length / 2, 0, 0)
-  return geometry
-}
-
-const beamMaterial = (strength: number) =>
-  new ShaderMaterial({
-    ...beamShader,
-    uniforms: { strength: { value: strength } },
-    transparent: true,
-    blending: AdditiveBlending,
-    depthWrite: false,
-    side: DoubleSide,
-  })
 
 function Menara({ maps }: { maps: Maps }) {
   const parts = useMemo(() => {
@@ -113,7 +54,11 @@ function Menara({ maps }: { maps: Maps }) {
       </mesh>
       <mesh position={[0, LAMP, 0]}>
         <cylinderGeometry args={[0.3, 0.3, 0.52, 24]} />
-        <meshBasicMaterial color={new Color(2.6, 2.1, 1.3)} toneMapped={false} />
+        <meshBasicMaterial color={new Color(0.9, 0.62, 0.3)} transparent opacity={0.5} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, LAMP, 0]} scale={[1, 1.35, 1]}>
+        <sphereGeometry args={[0.13, 20, 14]} />
+        <meshBasicMaterial color={new Color(9, 7.6, 5)} toneMapped={false} />
       </mesh>
       {mullions.map((a) => (
         <mesh key={a} position={[Math.sin(a) * 0.31, LAMP, Math.cos(a) * 0.31]} material={iron}>
@@ -133,56 +78,21 @@ function Menara({ maps }: { maps: Maps }) {
   )
 }
 
-/** The lighthouse on the left ridge, sweeping its beam across the valley. */
+/** The lighthouse on the left ridge. Its light in the air is drawn by <Sorot />. */
 export function Mercusuar() {
   const maps = useMaps()
-  const rotor = useRef<Group>(null)
-  const flare = useRef<Sprite>(null)
-  const light = useMemo(
-    () => ({
-      main: beamMesh(BEAM_LENGTH, 1.5),
-      core: beamMesh(BEAM_LENGTH * 0.8, 0.6),
-      back: beamMesh(BEAM_LENGTH * 0.45, 0.8),
-      soft: beamMaterial(0.2),
-      bright: beamMaterial(0.26),
-      faint: beamMaterial(0.09),
-      glow: radialTexture([[0, 'rgba(255,244,222,1)'], [0.16, 'rgba(255,214,160,0.45)'], [1, 'rgba(255,180,110,0)']]),
-    }),
-    [],
-  )
-  const toCamera = useMemo(() => new Vector3(), [])
-
   const [x, z] = LIGHTHOUSE_SPOT
   const y = groundAt(x, z) - 0.15
 
   useFrame((state) => {
     const angle = beamAngle(state.clock.elapsedTime)
-    if (rotor.current) rotor.current.rotation.y = angle
-    // The cone points along +x before turning.
-    const direction: [number, number, number] = [Math.cos(angle), 0, -Math.sin(angle)]
     beam.origin.value.set(x, y + LAMP, z)
-    beam.direction.value.set(...direction)
-    if (flare.current) {
-      toCamera.copy(state.camera.position).sub(beam.origin.value).setY(0)
-      const amount = beamFlare(direction, toCamera.toArray())
-      flare.current.scale.setScalar(2.2 + amount * 7)
-      ;(flare.current.material as SpriteMaterial).opacity = 0.7 + amount * 0.3
-    }
+    beam.direction.value.set(Math.cos(angle), 0, -Math.sin(angle))
   })
 
   return (
     <group position={[x, y, z]}>
       <Menara maps={maps} />
-      <group ref={rotor} position={[0, LAMP, 0]}>
-        <group rotation={[0, 0, -0.025]}>
-          <mesh geometry={light.main} material={light.soft} />
-          <mesh geometry={light.core} material={light.bright} />
-        </group>
-        <mesh geometry={light.back} material={light.faint} rotation={[0, Math.PI, 0]} />
-      </group>
-      <sprite ref={flare} position={[0, LAMP, 0]} scale={2.2}>
-        <spriteMaterial map={light.glow} blending={AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
-      </sprite>
     </group>
   )
 }

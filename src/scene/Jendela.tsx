@@ -66,7 +66,7 @@ const paneFragment = /* glsl */ `
     vec3 glass = mix(vec3(0.035, 0.05, 0.085), vec3(0.085, 0.13, 0.23), sheen);
     float recess = smoothstep(0.0, 0.2, min(min(vUv.x, 1.0 - vUv.x), 1.0 - vUv.y));
     glass *= 0.65 + 0.35 * recess;
-    vec3 color = mix(glass, warm * 1.9, vLevel);
+    vec3 color = mix(glass, warm * 1.55, vLevel);
     // Same haze as the walls; lamps punch through most of it.
     float haze = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.7 * vLevel);
     float towardMoon = pow(max(dot(normalize(vWorld - cameraPosition), moonDirection), 0.0), 8.0);
@@ -92,7 +92,7 @@ const haloFragment = /* glsl */ `
   void main() {
     float d = length(vUv - 0.5) * 2.0;
     float glow = pow(max(0.0, 1.0 - d), 2.2);
-    gl_FragColor = vec4(vec3(1.0, 0.46, 0.14) * glow * vLevel * 0.42, 1.0);
+    gl_FragColor = vec4(vec3(1.0, 0.46, 0.14) * glow * vLevel * 0.28, 1.0);
   }
 `
 

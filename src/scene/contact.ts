@@ -74,7 +74,7 @@ export function windowLightTexture() {
     const color = [0, 0, 0]
     color[stretchOf(x)] = 255
     const gradient = context.createRadialGradient(cx, cy, 0, cx, cy, r)
-    gradient.addColorStop(0, `rgba(${color.join(',')},0.34)`)
+    gradient.addColorStop(0, `rgba(${color.join(',')},0.2)`)
     gradient.addColorStop(1, `rgba(${color.join(',')},0)`)
     context.fillStyle = gradient
     context.fillRect(cx - r, cy - r, r * 2, r * 2)

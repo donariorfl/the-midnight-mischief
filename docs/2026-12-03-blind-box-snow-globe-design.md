@@ -114,6 +114,11 @@ Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menun
 - Serigala diganti mercusuar di bukit kiri dengan sorot berputar, supaya lebih dramatis. Batasan non-komersial dari model serigala ikut hilang.
 - Cahaya bulan di perumahan harus realistis: sisi menghadap bulan terang dingin, sisi lain gelap, hangat hanya di kaki tembok.
 
+## Revisi keenam (feedback pemilik, 4 Des 2026)
+
+- Saat lembah diam, semua jendela menyala. Mati-nyala baru terjadi saat spinning slot.
+- Cahaya mercusuar harus realistis, termasuk saat menyorot ke kamera.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.
