@@ -1,11 +1,24 @@
-const HEIGHT = 2.5
-const REACH_X = 8
-const REACH_Z = 6
+import { useEffect, useRef } from 'react'
 
-const clamp = (value: number) => Math.min(1, Math.max(-1, value))
+/** Latest pointer in -1..1 screen space (y up), or null before the first event. First finger only. */
+export function usePointer() {
+  const pointer = useRef<{ x: number; y: number } | null>(null)
 
-/** ndc is -1..1 with y up. Pointing higher on screen pushes the light deeper into the valley. */
-export function pointerToLight(ndc: { x: number; y: number } | null) {
-  if (!ndc) return { x: 0, y: HEIGHT, z: 0 }
-  return { x: clamp(ndc.x) * REACH_X, y: HEIGHT, z: 0 - clamp(ndc.y) * REACH_Z }
+  useEffect(() => {
+    const follow = (event: PointerEvent) => {
+      if (!event.isPrimary) return
+      pointer.current = {
+        x: (event.clientX / window.innerWidth) * 2 - 1,
+        y: 1 - (event.clientY / window.innerHeight) * 2,
+      }
+    }
+    window.addEventListener('pointermove', follow)
+    window.addEventListener('pointerdown', follow)
+    return () => {
+      window.removeEventListener('pointermove', follow)
+      window.removeEventListener('pointerdown', follow)
+    }
+  }, [])
+
+  return pointer
 }

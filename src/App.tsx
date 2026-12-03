@@ -1,30 +1,20 @@
 import { useProgress } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useState } from 'react'
-import { NoToneMapping, PerspectiveCamera } from 'three'
-import { cameraFov } from './lib/camera'
+import { Canvas } from '@react-three/fiber'
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
+import { Suspense, useState } from 'react'
+import { NoToneMapping } from 'three'
 import { pickQuality } from './lib/quality'
 import { hasWebGL } from './lib/webgl'
 import { LoadBoundary } from './LoadBoundary'
 import { Memuat } from './Memuat'
 import { CahayaCursor } from './scene/CahayaCursor'
+import { Kamera } from './scene/Kamera'
 import { Langit } from './scene/Langit'
 import { Lembah } from './scene/Lembah'
 import { Salju } from './scene/Salju'
+import { CAMERA } from './scene/stage'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
-
-function Kamera() {
-  const camera = useThree((state) => state.camera)
-  const { width, height } = useThree((state) => state.size)
-  useEffect(() => {
-    if (!(camera instanceof PerspectiveCamera)) return
-    camera.fov = cameraFov(width / height)
-    camera.lookAt(0, 2, 0)
-    camera.updateProjectionMatrix()
-  }, [camera, width, height])
-  return null
-}
 
 function StatusMuat() {
   const { active } = useProgress()
@@ -48,16 +38,21 @@ export default function App() {
     <LoadBoundary fallback={<p className="notice">Gagal memuat lembah. Coba muat ulang.</p>}>
       <Canvas
         dpr={[1, quality.maxDpr]}
-        camera={{ position: [0, 5.5, 12], fov: 40 }}
+        shadows={quality.effects ? 'percentage' : false}
+        camera={{ position: CAMERA, fov: 40 }}
         gl={{ toneMapping: NoToneMapping }}
       >
         <Kamera />
         <Langit />
-        <CahayaCursor />
+        <CahayaCursor shadows={quality.effects} />
         <Salju count={quality.snowCount} />
         <Suspense fallback={null}>
           <Lembah />
         </Suspense>
+        <EffectComposer multisampling={quality.effects ? 4 : 0}>
+          <Bloom mipmapBlur luminanceThreshold={0.72} intensity={quality.effects ? 0.85 : 0.5} />
+          <Vignette offset={0.25} darkness={0.7} />
+        </EffectComposer>
       </Canvas>
       <StatusMuat />
     </LoadBoundary>

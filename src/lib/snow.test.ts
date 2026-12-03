@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { advanceTime, createSnow, stepSnow } from './snow'
+import { advanceTime, createSnow, flakeFade, stepSnow } from './snow'
 
 const bounds = { halfWidth: 20, top: 14, floor: 0 }
 const speed = new Float32Array([1])
@@ -29,4 +29,17 @@ test('the sway clock advances normally', () => {
 })
 test('a long pause does not make flakes sway sideways in one jump', () => {
   expect(advanceTime(2, 40)).toBeCloseTo(2.05)
+})
+test('flakes dissolve as they land instead of popping', () => {
+  expect(flakeFade(2, 2, 12)).toBe(0)
+  expect(flakeFade(2.35, 2, 12)).toBeGreaterThan(0)
+  expect(flakeFade(2.35, 2, 12)).toBeLessThan(1)
+  expect(flakeFade(6, 2, 12)).toBe(1)
+})
+test('flakes fade in when they respawn at the top', () => {
+  expect(flakeFade(12, 0, 12)).toBe(0)
+  expect(flakeFade(11, 0, 12)).toBeLessThan(1)
+})
+test('a flake that has sunk under the ground stays invisible', () => {
+  expect(flakeFade(0, 3, 12)).toBe(0)
 })

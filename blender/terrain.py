@@ -1,14 +1,25 @@
-"""Shape of the snow valley. Pure math, no bpy, so it can be tested outside Blender."""
+"""Shape of the snow valley and where its rocks sit. Pure math, no bpy, so it can be tested outside Blender."""
 
 import math
+import random
+from typing import NamedTuple
 
 FLAT_RADIUS = 3.0
 RIM_RADIUS = 18.0
+SIDE_RADIUS = 14.0
 SIDE_HEIGHT = 5.5
 BACK_HEIGHT = 2.4
-FRONT_HEIGHT = 1.2
-SIDE_RADIUS = 14.0
-DRIFT_HEIGHT = 0.6
+FRONT_HEIGHT = 1.0
+HALF = 20.0
+
+
+class Rock(NamedTuple):
+    x: float
+    y: float
+    size: float
+    squash: float
+    yaw: float
+    seed: int
 
 
 def _smoothstep(edge0, edge1, value):
@@ -16,13 +27,20 @@ def _smoothstep(edge0, edge1, value):
     return t * t * (3.0 - 2.0 * t)
 
 
-def _drifts(x, y):
-    """Soft snow drifts in the range -1..1."""
-    return (
-        0.5 * math.sin(0.55 * x + 1.3) * math.cos(0.47 * y - 0.8)
-        + 0.3 * math.sin(0.9 * (x + y) * 0.7 + 2.1)
-        + 0.2 * math.sin(1.3 * x - 0.9 * y)
-    )
+def _lattice(ix, iy):
+    n = (ix * 374761393 + iy * 668265263) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return (n ^ (n >> 16)) / 0xFFFFFFFF * 2.0 - 1.0
+
+
+def _noise(x, y):
+    """Smooth value noise in the range -1..1."""
+    ix, iy = math.floor(x), math.floor(y)
+    fx, fy = x - ix, y - iy
+    ux, uy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    low = _lattice(ix, iy) * (1 - ux) + _lattice(ix + 1, iy) * ux
+    high = _lattice(ix, iy + 1) * (1 - ux) + _lattice(ix + 1, iy + 1) * ux
+    return low * (1 - uy) + high * uy
 
 
 def height(x, y):
@@ -34,5 +52,72 @@ def height(x, y):
     low = BACK_HEIGHT if y > 0 else FRONT_HEIGHT
     reach = RIM_RADIUS + (SIDE_RADIUS - RIM_RADIUS) * side
     rim = (low + (SIDE_HEIGHT - low) * side) * _smoothstep(FLAT_RADIUS, reach, r)
-    drift = DRIFT_HEIGHT * _smoothstep(FLAT_RADIUS, 8.0, r) * _drifts(x, y)
-    return rim + drift
+    mounds = 0.7 * _noise(x * 0.33 + 11.3, y * 0.33 + 4.7) * _smoothstep(FLAT_RADIUS, 6.5, r)
+    bumps = 0.22 * _noise(x * 0.95 + 3.1, y * 0.95 + 8.9) * _smoothstep(FLAT_RADIUS, 4.5, r)
+    return rim + mounds + bumps
+
+
+# Hand-placed foreground: a ridge along the bottom of the frame, high in the corners, low in the middle.
+_FOREGROUND = [
+    Rock(-6.4, -5.2, 2.3, 0.72, 0.4, 1),
+    Rock(-4.2, -6.6, 1.6, 0.6, 2.1, 2),
+    Rock(-2.4, -5.0, 1.75, 0.66, 1.2, 3),
+    Rock(0.2, -5.5, 1.5, 0.55, 4.0, 4),
+    Rock(2.3, -5.1, 1.7, 0.62, 5.3, 5),
+    Rock(-0.9, -6.4, 0.9, 0.6, 2.7, 8),
+    Rock(1.4, -6.0, 0.7, 0.7, 0.2, 9),
+    Rock(4.4, -6.4, 1.7, 0.62, 0.9, 6),
+    Rock(6.5, -5.0, 2.5, 0.7, 3.3, 7),
+]
+
+
+def _scatter(rng, count, near, far, sizes, squash):
+    rocks = []
+    while len(rocks) < count:
+        angle = rng.uniform(0, math.tau)
+        radius = math.sqrt(rng.uniform(near * near, far * far))
+        x, y = radius * math.cos(angle), radius * math.sin(angle)
+        size = rng.uniform(*sizes)
+        # Keep the ball area clear and leave the foreground to the hand-placed ridge.
+        if radius - size <= FLAT_RADIUS + 0.2 or (y < -3.5 and abs(x) < 8 and size > 0.35):
+            continue
+        rocks.append(Rock(x, y, size, rng.uniform(*squash), rng.uniform(0, math.tau), rng.randrange(1, 10_000)))
+    return rocks
+
+
+def rock_layout():
+    rng = random.Random(24)
+    return (
+        _FOREGROUND
+        + _scatter(rng, 26, 8.0, 19.0, (0.9, 2.1), (0.45, 0.75))
+        + _scatter(rng, 90, 5.0, 19.0, (0.3, 0.75), (0.45, 0.8))
+        + _scatter(rng, 300, 3.4, 17.0, (0.05, 0.2), (0.5, 0.9))
+    )
+
+
+def rock_top(rock):
+    return height(rock.x, rock.y) + rock.size * rock.squash * 1.2
+
+
+def surface_height(x, y, rocks=None):
+    """Ground including rock domes, used for the cursor light and for where snowflakes land."""
+    top = height(x, y)
+    for rock in rocks if rocks is not None else rock_layout():
+        if rock.size < 0.3:
+            continue
+        d = math.hypot(x - rock.x, y - rock.y) / rock.size
+        if d < 1.0:
+            ground = height(rock.x, rock.y)
+            top = max(top, ground + (rock_top(rock) - ground) * math.sqrt(1.0 - d * d))
+    return top
+
+
+def heightmap(size=161, half=HALF):
+    """Row-major grid in web coordinates: column = x, row = three.js z (Blender y = -z)."""
+    rocks = rock_layout()
+    step = 2 * half / (size - 1)
+    return [
+        round(surface_height(-half + i * step, half - j * step, rocks), 3)
+        for j in range(size)
+        for i in range(size)
+    ]

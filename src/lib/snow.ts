@@ -28,3 +28,13 @@ export function stepSnow(positions: Float32Array, speeds: Float32Array, dt: numb
 export function advanceTime(time: number, dt: number): number {
   return time + Math.min(dt, MAX_STEP)
 }
+
+const smooth = (value: number) => {
+  const t = Math.min(1, Math.max(0, value))
+  return t * t * (3 - 2 * t)
+}
+
+/** Opacity of a flake: fades in at the top and dissolves as it lands, so nothing pops. */
+export function flakeFade(y: number, ground: number, top: number): number {
+  return smooth((y - ground) / 0.7) * smooth((top - y) / 2)
+}

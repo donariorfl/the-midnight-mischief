@@ -1,35 +1,54 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { BufferAttribute, Points, ShaderMaterial } from 'three'
-import { advanceTime, createSnow, stepSnow } from '../lib/snow'
+import { advanceTime, createSnow, flakeFade, stepSnow } from '../lib/snow'
+import { groundAt } from './stage'
 
-const BOUNDS = { halfWidth: 18, top: 12, floor: 0 }
+const BOUNDS = { halfWidth: 18, top: 12, floor: -0.5 }
 
 const vertexShader = /* glsl */ `
   uniform float time;
   uniform float pixelRatio;
   attribute float flakeSize;
+  attribute float fade;
   varying float vAlpha;
+  varying float vSoft;
+  varying float vAngle;
   void main() {
+    float seed = position.x * 12.9 + position.z * 78.2;
+    // Slow gusts shared by all flakes, plus a private flutter for each.
+    float gust = sin(time * 0.23 + position.z * 0.12) * 0.6 + sin(time * 0.61 + position.x * 0.2) * 0.25;
     vec3 p = position;
-    p.x += sin(time * 0.6 + position.z * 1.7) * 0.25;
-    p.z += cos(time * 0.5 + position.x * 1.3) * 0.2;
+    p.x += gust + sin(time * 0.9 + seed) * 0.18;
+    p.z += cos(time * 0.7 + seed * 1.3) * 0.16;
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     float depth = -view.z;
-    gl_PointSize = min(flakeSize * pixelRatio * 60.0 / depth, 22.0 * pixelRatio);
-    // Flakes right in front of the lens read as soft, faint bokeh.
-    vAlpha = mix(0.25, 0.9, smoothstep(1.0, 7.0, depth)) * (1.0 - smoothstep(22.0, 34.0, depth));
+    float size = flakeSize * pixelRatio * 52.0 / max(depth, 0.1);
+    // Sub-pixel flakes twinkle as they move, so keep a minimum size and fade them instead.
+    float smallest = 1.6 * pixelRatio;
+    float faint = clamp(size / smallest, 0.0, 1.0);
+    gl_PointSize = clamp(size, smallest, 34.0 * pixelRatio);
+    // Out-of-focus flakes near the lens: bigger, softer, fainter.
+    vSoft = 1.0 - smoothstep(2.0, 8.0, depth);
+    vAlpha = fade * faint * mix(0.85, 0.3, vSoft) * smoothstep(0.6, 2.2, depth) * (1.0 - smoothstep(24.0, 36.0, depth));
+    vAngle = seed + time * 0.4;
     gl_Position = projectionMatrix * view;
   }
 `
 
 const fragmentShader = /* glsl */ `
   varying float vAlpha;
+  varying float vSoft;
+  varying float vAngle;
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float alpha = smoothstep(0.5, 0.1, d) * vAlpha;
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(0.88, 0.93, 1.0, alpha);
+    vec2 q = gl_PointCoord - 0.5;
+    q = mat2(cos(vAngle), -sin(vAngle), sin(vAngle), cos(vAngle)) * q;
+    // A soft, slightly oval clump that tumbles, rather than a perfect dot.
+    float d = length(q * vec2(1.0, 1.35));
+    float alpha = smoothstep(0.48, mix(0.08, 0.0, vSoft), d) * vAlpha;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(0.82, 0.88, 1.0, alpha);
+    #include <colorspace_fragment>
   }
 `
 
@@ -40,15 +59,25 @@ export function Salju({ count }: { count: number }) {
 
   const flakes = useMemo(() => {
     const snow = createSnow(count, BOUNDS, Math.random)
-    const sizes = Float32Array.from({ length: count }, () => 0.6 + Math.random() ** 3 * 2.2)
-    return { ...snow, sizes }
+    const sizes = Float32Array.from({ length: count }, () => 0.5 + Math.random() ** 4 * 2.4)
+    // Heavier flakes fall faster, which reads as depth.
+    for (let i = 0; i < count; i++) snow.speeds[i] *= 0.65 + sizes[i] * 0.28
+    return { ...snow, sizes, fades: new Float32Array(count) }
   }, [count])
   const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 } }), [])
 
   useFrame((_, dt) => {
     if (!points.current || !material.current) return
     stepSnow(flakes.positions, flakes.speeds, dt, BOUNDS)
-    ;(points.current.geometry.attributes.position as BufferAttribute).needsUpdate = true
+    for (let i = 0; i < count; i++) {
+      const x = flakes.positions[i * 3]
+      const y = flakes.positions[i * 3 + 1]
+      const z = flakes.positions[i * 3 + 2]
+      flakes.fades[i] = flakeFade(y, groundAt(x, z), BOUNDS.top)
+    }
+    const attributes = points.current.geometry.attributes
+    ;(attributes.position as BufferAttribute).needsUpdate = true
+    ;(attributes.fade as BufferAttribute).needsUpdate = true
     material.current.uniforms.time.value = advanceTime(material.current.uniforms.time.value, dt)
     material.current.uniforms.pixelRatio.value = pixelRatio
   })
@@ -58,6 +87,7 @@ export function Salju({ count }: { count: number }) {
       <bufferGeometry key={count}>
         <bufferAttribute attach="attributes-position" args={[flakes.positions, 3]} />
         <bufferAttribute attach="attributes-flakeSize" args={[flakes.sizes, 1]} />
+        <bufferAttribute attach="attributes-fade" args={[flakes.fades, 1]} />
       </bufferGeometry>
       <shaderMaterial
         ref={material}

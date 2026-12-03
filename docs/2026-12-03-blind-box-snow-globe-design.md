@@ -80,6 +80,15 @@ A dipilih karena inti karyanya adalah bola yang bisa dipegang di tempat yang ter
 
 Tiap tahap dinilai lewat mata: pemilik proyek melihat hasil di browser dan menunjuk yang jelek.
 
+## Revisi setelah iterasi pertama (feedback pemilik, 3 Des 2026)
+
+- Salju harus tajam dan terasa nyata, bukan lembut ala kartun.
+- Lembah berbatu: batu tertutup salju dan permukaan bergundukan.
+- Ada lapisan foreground supaya terasa dalam.
+- Cahaya cursor punya kedalaman: berjalan di atas permukaan 3D.
+- Kamera miring halus mengikuti cursor (parallax).
+- Cahaya bulan dan salju turun harus immersive, tanpa transisi yang patah.
+
 ## Selesai tahap 1 kalau
 
 - Lembah terlihat sebagai cekungan salju yang lembut, dengan ruang jelas untuk bola di tengah.

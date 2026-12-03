@@ -1,28 +1,26 @@
 import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
 import { Mesh, MeshStandardMaterial } from 'three'
+import { valleyMaterial } from './salju-material'
 
 const URL = '/models/lembah.glb'
 
-/** The baked moonlight lives in emissiveMap, so live lights can only add on top of it. */
+/** Ground and rocks keep their exported transforms; only the materials are swapped. */
 export function Lembah() {
-  const { nodes } = useGLTF(URL)
-  const { geometry, material } = useMemo(() => {
-    const mesh = nodes.Lembah as Mesh
-    const baked = (mesh.material as MeshStandardMaterial).emissiveMap
-    return {
-      geometry: mesh.geometry,
-      material: new MeshStandardMaterial({
-        color: '#a9b4cc',
-        // Dims the bake to night level so the live light stands out.
-        emissive: '#66789f',
-        emissiveMap: baked,
-        roughness: 0.85,
-      }),
-    }
-  }, [nodes])
+  const { scene } = useGLTF(URL)
+  const model = useMemo(() => {
+    const copy = scene.clone(true)
+    copy.traverse((object) => {
+      if (!(object instanceof Mesh)) return
+      object.material = valleyMaterial((object.material as MeshStandardMaterial).emissiveMap)
+      // Only rocks throw live shadows; the ground's own shading is already baked.
+      object.castShadow = object.name.startsWith('Batu')
+      object.receiveShadow = true
+    })
+    return copy
+  }, [scene])
 
-  return <mesh geometry={geometry} material={material} />
+  return <primitive object={model} />
 }
 
 useGLTF.preload(URL)

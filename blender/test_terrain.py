@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from terrain import height
+from terrain import FLAT_RADIUS, height, heightmap, rock_layout, rock_top, surface_height
 
 
 class TerrainTest(unittest.TestCase):
@@ -32,6 +32,41 @@ class TerrainTest(unittest.TestCase):
 
     def test_deterministic(self):
         self.assertEqual(height(7.3, -4.1), height(7.3, -4.1))
+
+    def test_ground_has_mounds(self):
+        ring = [height(9 * math.cos(math.tau * i / 90), 9 * math.sin(math.tau * i / 90)) for i in range(90)]
+        wiggles = sum(1 for a, b, c in zip(ring, ring[1:], ring[2:]) if (b - a) * (c - b) < 0)
+        self.assertGreaterEqual(wiggles, 8)
+
+
+class RockTest(unittest.TestCase):
+    def test_deterministic(self):
+        self.assertEqual(rock_layout(), rock_layout())
+
+    def test_ball_area_stays_clear(self):
+        for rock in rock_layout():
+            self.assertGreater(math.hypot(rock.x, rock.y) - rock.size, FLAT_RADIUS)
+
+    def test_foreground_frames_both_corners(self):
+        front = [r for r in rock_layout() if r.y < -4 and r.size >= 1.5]
+        self.assertTrue(any(r.x < -4 for r in front))
+        self.assertTrue(any(r.x > 4 for r in front))
+
+    def test_foreground_centre_does_not_hide_the_ball(self):
+        for rock in rock_layout():
+            if abs(rock.x) < 3 and rock.y < -3:
+                self.assertLess(rock_top(rock), 2.2)
+
+    def test_surface_includes_rock_domes(self):
+        big = max(rock_layout(), key=lambda r: r.size)
+        self.assertGreater(surface_height(big.x, big.y), height(big.x, big.y) + 0.3)
+
+    def test_heightmap_is_in_web_coordinates(self):
+        grid = heightmap(size=41, half=20.0)
+        self.assertEqual(len(grid), 41 * 41)
+        # Row j is three.js z = -20 + j, which is Blender y = -z.
+        self.assertAlmostEqual(grid[0 * 41 + 20], surface_height(0.0, 20.0), places=2)
+        self.assertAlmostEqual(grid[20 * 41 + 38], surface_height(18.0, 0.0), places=2)
 
 
 if __name__ == "__main__":

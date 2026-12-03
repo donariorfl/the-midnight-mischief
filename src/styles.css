@@ -28,12 +28,3 @@ body,
 canvas {
   touch-action: none;
 }
-
-/* Darkened corners pull the eye to the basin floor. */
-#root::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 62%, transparent 40%, rgba(3, 6, 16, 0.5) 100%);
-}
