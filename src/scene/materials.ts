@@ -126,7 +126,7 @@ function patch(shader: WebGLProgramParametersWithUniforms) {
       `#include <emissivemap_fragment>
       // The lighthouse sweeping over whatever faces it.
       vec3 sweptNormal = inverseTransformDirection(normal, viewMatrix);
-      totalEmissiveRadiance += (diffuseColor.rgb + 0.015) * vec3(1.0, 0.95, 0.82) * beamOnSurface(vWorld, sweptNormal) * 4.5;`,
+      totalEmissiveRadiance += (diffuseColor.rgb + 0.015) * vec3(1.0, 0.95, 0.82) * beamOnSurface(vWorld, sweptNormal) * tunePermukaan;`,
     )
     .replace('#include <fog_fragment>', haze)
 }

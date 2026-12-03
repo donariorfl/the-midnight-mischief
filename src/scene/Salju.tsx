@@ -26,7 +26,7 @@ const vertexShader = /* glsl */ `
     p.z += cos(time * 0.7 + seed * 1.3) * 0.16;
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     // Flakes inside a beam blaze: this is what makes the light feel like it is around us.
-    vLit = min(1.0, (beamReach(p, beamAxisA, beamMatrixA, beamMapA, 0.08) + beamReach(p, beamAxisB, beamMatrixB, beamMapB, 0.08)) * 3.0);
+    vLit = min(1.0, (beamReach(p, beamAxisA, beamMatrixA, beamMapA, tuneSebar) + beamReach(p, beamAxisB, beamMatrixB, beamMapB, tuneSebar)) * 3.0 * tuneButiran);
     float depth = -view.z;
     float size = flakeSize * pixelRatio * 52.0 / max(depth, 0.1) * (1.0 + vLit * 0.6);
     // Sub-pixel flakes twinkle as they move, so keep a minimum size and fade them instead.

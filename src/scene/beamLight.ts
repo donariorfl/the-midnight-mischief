@@ -24,6 +24,33 @@ export const beamUniforms = {
   beamMatrixB: { value: new Matrix4() },
   beamMapA: { value: occluders[0].depthTexture! },
   beamMapB: { value: occluders[1].depthTexture! },
+  // Filled from the tuning sliders every frame (src/lib/tuning.ts).
+  tuneTerang: { value: 1.15 },
+  tuneLebar: { value: 0.055 },
+  tunePanjang: { value: 44 },
+  tunePudar: { value: 0.35 },
+  tunePangkal: { value: 2.2 },
+  tuneInti: { value: 1.6 },
+  tuneSelubung: { value: 0.4 },
+  tuneKabut: { value: 1 },
+  tuneAngin: { value: 0.7 },
+  tuneHangat: { value: 0 },
+  tuneDepan: { value: 0.15 },
+  tuneLampu: { value: 1 },
+  tuneMekar: { value: 1 },
+  tuneSelaput: { value: 1 },
+  tunePermukaan: { value: 4.5 },
+  tuneSebar: { value: 0.085 },
+  tuneButiran: { value: 1 },
+}
+
+/** Copies the slider values into the shader uniforms. */
+export function syncTuning(values: Record<string, number>) {
+  const uniforms = beamUniforms as unknown as Record<string, { value: number } | undefined>
+  for (const [key, value] of Object.entries(values)) {
+    const uniform = uniforms[`tune${key[0].toUpperCase()}${key.slice(1)}`]
+    if (uniform) uniform.value = value
+  }
 }
 
 /** 1 where the lamp can see the point, 0 where something solid is in the way. */
@@ -35,6 +62,9 @@ export const beamCommon = /* glsl */ `
   uniform mat4 beamMatrixB;
   uniform sampler2D beamMapA;
   uniform sampler2D beamMapB;
+  uniform float tuneTerang, tuneLebar, tunePanjang, tunePudar, tunePangkal, tuneInti, tuneSelubung;
+  uniform float tuneKabut, tuneAngin, tuneHangat, tuneDepan, tuneLampu, tuneMekar, tuneSelaput;
+  uniform float tunePermukaan, tuneSebar, tuneButiran;
 
   float beamClear(vec3 p, mat4 matrix, sampler2D map) {
     vec4 c = matrix * vec4(p, 1.0);
@@ -59,8 +89,8 @@ export const beamCommon = /* glsl */ `
 /** Light falling on a surface with world normal n. */
 export const beamSurface = /* glsl */ `
   float beamOnSurface(vec3 p, vec3 n) {
-    float light = beamReach(p, beamAxisA, beamMatrixA, beamMapA, 0.085)
-      + beamReach(p, beamAxisB, beamMatrixB, beamMapB, 0.085);
+    float light = beamReach(p, beamAxisA, beamMatrixA, beamMapA, tuneSebar)
+      + beamReach(p, beamAxisB, beamMatrixB, beamMapB, tuneSebar);
     if (light <= 0.0) return 0.0;
     float facing = dot(n, normalize(beamOrigin - p));
     return light * clamp(facing * 0.85 + 0.15, 0.0, 1.0);

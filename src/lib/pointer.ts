@@ -6,7 +6,8 @@ export function usePointer() {
 
   useEffect(() => {
     const follow = (event: PointerEvent) => {
-      if (!event.isPrimary) return
+      // Dragging a tuning slider should not drag the lantern around.
+      if (!event.isPrimary || (event.target as Element | null)?.closest?.('.panel')) return
       pointer.current = {
         x: (event.clientX / window.innerWidth) * 2 - 1,
         y: 1 - (event.clientY / window.innerHeight) * 2,

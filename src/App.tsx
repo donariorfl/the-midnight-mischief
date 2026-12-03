@@ -18,6 +18,7 @@ import { Mercusuar } from './scene/Mercusuar'
 import { OklusiSorot } from './scene/OklusiSorot'
 import { Salju } from './scene/Salju'
 import { Sorot } from './scene/Sorot'
+import { PanelSorot } from './ui/PanelSorot'
 import { CAMERA } from './scene/stage'
 
 const supported = hasWebGL(() => document.createElement('canvas'))
@@ -76,6 +77,7 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <StatusMuat />
+      {(import.meta.env.DEV || location.search.includes('atur')) && <PanelSorot />}
     </LoadBoundary>
   )
 }
