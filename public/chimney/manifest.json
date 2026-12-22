@@ -1,0 +1,475 @@
+{
+  "version": 1,
+  "units": "metres, glTF space (Y up, -Z forward). Colliders/positions below are in glTF space.",
+  "files": {
+    "chimney_shaft.glb": 7335704,
+    "gifts.glb": 719940,
+    "hook.glb": 20604,
+    "rope_sample.glb": 244512
+  },
+  "shaft": {
+    "inner_width": 2.6,
+    "depth": 10.0,
+    "floor_y": 0.0,
+    "opening_y": 10.0,
+    "wall_roughness_clearance": "walls displaced <=0.07 into stone / <=0.03 into shaft; use collider planes at +-1.30",
+    "free_width_at_ledges": {
+      "Chimney_Ledge_A": [
+        2.46,
+        "y range 6.30-6.65",
+        "wall N"
+      ],
+      "Chimney_Ledge_B": [
+        2.5,
+        "y range 3.10-3.40",
+        "wall S"
+      ]
+    },
+    "colliders": [
+      {
+        "name": "COL_Wall_N",
+        "shape": "box",
+        "center": [
+          0,
+          5.0,
+          -1.55
+        ],
+        "half_extents": [
+          1.8,
+          5.5,
+          0.25
+        ]
+      },
+      {
+        "name": "COL_Wall_S",
+        "shape": "box",
+        "center": [
+          0,
+          5.0,
+          1.55
+        ],
+        "half_extents": [
+          1.8,
+          5.5,
+          0.25
+        ]
+      },
+      {
+        "name": "COL_Wall_E",
+        "shape": "box",
+        "center": [
+          1.55,
+          5.0,
+          0
+        ],
+        "half_extents": [
+          0.25,
+          5.5,
+          1.3
+        ]
+      },
+      {
+        "name": "COL_Wall_W",
+        "shape": "box",
+        "center": [
+          -1.55,
+          5.0,
+          0
+        ],
+        "half_extents": [
+          0.25,
+          5.5,
+          1.3
+        ]
+      },
+      {
+        "name": "COL_Floor",
+        "shape": "box",
+        "center": [
+          0,
+          -0.25,
+          0
+        ],
+        "half_extents": [
+          1.8,
+          0.25,
+          1.8
+        ]
+      },
+      {
+        "name": "COL_Ledge_A",
+        "shape": "box",
+        "center": [
+          0,
+          6.475,
+          -1.23
+        ],
+        "half_extents": [
+          1.3,
+          0.17500000000000027,
+          0.07
+        ]
+      },
+      {
+        "name": "COL_Ledge_B",
+        "shape": "box",
+        "center": [
+          0,
+          3.25,
+          1.25
+        ],
+        "half_extents": [
+          1.3,
+          0.1499999999999999,
+          0.05
+        ]
+      }
+    ],
+    "tri_count": 46074
+  },
+  "camera_assumption": {
+    "start_position": [
+      -0.9,
+      9.5,
+      1.0
+    ],
+    "look_at": [
+      0.1,
+      0.0,
+      -0.1
+    ],
+    "vertical_fov_deg": 56,
+    "note": "Camera sits just under the opening looking ~8 deg off vertical; shaft opening is outside frame. Zoom-in = move camera toward floor or toward the grabbed gift."
+  },
+  "anchors": {
+    "Anchor_Opening": [
+      0,
+      10.0,
+      0
+    ],
+    "Anchor_RopeTop": [
+      0.0,
+      9.65,
+      0.15
+    ],
+    "Anchor_CameraStart": [
+      -0.9,
+      9.5,
+      1.0
+    ],
+    "Light_Hearth": [
+      0,
+      1.45,
+      0
+    ],
+    "Light_Skylight": [
+      0,
+      10.3,
+      0
+    ],
+    "Light_RimBounce": [
+      0.5,
+      9.2,
+      -0.5
+    ],
+    "Slot_Floor_0": [
+      -0.68,
+      0,
+      0.58
+    ],
+    "Slot_Floor_1": [
+      0.62,
+      0,
+      0.7
+    ],
+    "Slot_Floor_2": [
+      0.02,
+      0,
+      -0.1
+    ],
+    "Slot_Floor_3": [
+      -0.52,
+      0,
+      -0.66
+    ],
+    "Slot_Floor_4": [
+      0.7,
+      0,
+      -0.56
+    ]
+  },
+  "gifts": {
+    "Cube": {
+      "node": "Gift_Cube",
+      "attach_node": "Gift_Cube__Attach",
+      "com_node": "Gift_Cube__CenterOfMass",
+      "default_slot": 0,
+      "default_yaw": 0.35,
+      "height": 0.62,
+      "attach_top_local": [
+        0,
+        0.52,
+        0
+      ],
+      "collider_local": {
+        "shape": "box",
+        "center": [
+          0,
+          0.26,
+          0
+        ],
+        "half_extents": [
+          0.26,
+          0.26,
+          0.26
+        ]
+      },
+      "grip_radii_m": [
+        0.26,
+        0.26
+      ],
+      "claw_angle_rad_pairAB": [
+        -0.189,
+        -0.189
+      ],
+      "mass_hint_kg": 1.2,
+      "personality": "Hangat, tenang: lampu perapian oranye stabil",
+      "light_preset": {
+        "color": "#ff9a4a",
+        "kelvin": 2300,
+        "intensity": 1.0,
+        "flicker": 0.05
+      }
+    },
+    "Shoebox": {
+      "node": "Gift_Shoebox",
+      "attach_node": "Gift_Shoebox__Attach",
+      "com_node": "Gift_Shoebox__CenterOfMass",
+      "default_slot": 1,
+      "default_yaw": -0.5,
+      "height": 0.34,
+      "attach_top_local": [
+        0,
+        0.26,
+        0
+      ],
+      "collider_local": {
+        "shape": "box",
+        "center": [
+          0,
+          0.13,
+          0
+        ],
+        "half_extents": [
+          0.39,
+          0.13,
+          0.19
+        ]
+      },
+      "grip_radii_m": [
+        0.39,
+        0.19
+      ],
+      "claw_angle_rad_pairAB": [
+        -0.668,
+        0.008
+      ],
+      "mass_hint_kg": 0.9,
+      "personality": "Dingin, curiga: cahaya bulan biru, redup bergeser",
+      "light_preset": {
+        "color": "#8fb4ff",
+        "kelvin": 8000,
+        "intensity": 0.6,
+        "flicker": 0.0,
+        "drift": 0.15
+      }
+    },
+    "HatBox": {
+      "node": "Gift_HatBox",
+      "attach_node": "Gift_HatBox__Attach",
+      "com_node": "Gift_HatBox__CenterOfMass",
+      "default_slot": 2,
+      "default_yaw": 0.9,
+      "height": 0.52,
+      "attach_top_local": [
+        0,
+        0.4,
+        0
+      ],
+      "collider_local": {
+        "shape": "cylinder",
+        "center": [
+          0,
+          0.2,
+          0
+        ],
+        "radius": 0.30000000000000004,
+        "height": 0.4
+      },
+      "grip_radii_m": [
+        0.27,
+        0.27
+      ],
+      "claw_angle_rad_pairAB": [
+        -0.22,
+        -0.22
+      ],
+      "mass_hint_kg": 1.0,
+      "personality": "Lilin: oranye-merah berkedip",
+      "light_preset": {
+        "color": "#ff7a2a",
+        "kelvin": 1900,
+        "intensity": 0.9,
+        "flicker": 0.35
+      }
+    },
+    "Prism": {
+      "node": "Gift_Prism",
+      "attach_node": "Gift_Prism__Attach",
+      "com_node": "Gift_Prism__CenterOfMass",
+      "default_slot": 3,
+      "default_yaw": 0.2,
+      "height": 0.75,
+      "attach_top_local": [
+        0,
+        0.66,
+        0
+      ],
+      "collider_local": {
+        "shape": "box",
+        "center": [
+          0,
+          0.33,
+          0
+        ],
+        "half_extents": [
+          0.28,
+          0.33,
+          0.25200000000000006
+        ]
+      },
+      "grip_radii_m": [
+        0.172,
+        0.172
+      ],
+      "claw_angle_rad_pairAB": [
+        0.057,
+        0.057
+      ],
+      "mass_hint_kg": 1.1,
+      "personality": "Aneh: lentera hijau pucat",
+      "light_preset": {
+        "color": "#7dffb0",
+        "kelvin": 5500,
+        "intensity": 0.8,
+        "flicker": 0.1
+      }
+    },
+    "Sack": {
+      "node": "Gift_Sack",
+      "attach_node": "Gift_Sack__Attach",
+      "com_node": "Gift_Sack__CenterOfMass",
+      "default_slot": 4,
+      "default_yaw": -0.3,
+      "height": 0.65,
+      "attach_top_local": [
+        0,
+        0.58,
+        0
+      ],
+      "collider_local": {
+        "shape": "sphere",
+        "center": [
+          0,
+          0.2464,
+          0
+        ],
+        "radius": 0.28
+      },
+      "grip_radii_m": [
+        0.14,
+        0.14
+      ],
+      "claw_angle_rad_pairAB": [
+        0.14,
+        0.14
+      ],
+      "mass_hint_kg": 1.4,
+      "personality": "Pesta: ungu-magenta berdenyut",
+      "light_preset": {
+        "color": "#d070ff",
+        "kelvin": 6500,
+        "intensity": 0.9,
+        "flicker": 0.0,
+        "pulse": 0.4
+      }
+    }
+  },
+  "hook": {
+    "root": "Hook",
+    "rope_attach_node": "Hook__AttachRope",
+    "grip_point_node": "Hook__GripPoint",
+    "grip_point_local": [
+      0,
+      -0.45,
+      0
+    ],
+    "claws": [
+      "Hook_Claw_0",
+      "Hook_Claw_1",
+      "Hook_Claw_2",
+      "Hook_Claw_3"
+    ],
+    "claw_layout": "4 claws at 0/90/180/270 deg around the hook axis (hook local +X,+Y,-X,-Y in Blender). Align hook yaw with the gift yaw; claws 0,2 form pair A, claws 1,3 pair B.",
+    "claw_hinge_axis": "Hook_Claw_i has identity transform under Hook_ClawPivot_i (which carries hinge position + yaw). Rotate Hook_Claw_i about node-local Z: three rotation.z = -angle_rad (angle > 0 swings the tip inward = closing)",
+    "claw_angle_rad": {
+      "open": -0.85,
+      "closed_max": 0.5
+    },
+    "claw_tip_radius_at_open_m": 0.432,
+    "claw_tip_radius_at_closed_m": 0.009,
+    "placement": "Put Hook origin at gift Attach_Top + (0, 0.45, 0) in glTF space so Hook__GripPoint coincides with the gift Attach node.",
+    "collider": {
+      "shape": "sphere",
+      "center": [
+        0,
+        -0.3,
+        0
+      ],
+      "radius": 0.3,
+      "note": "bounding proxy: claws + shank; use the gift collider for the grabbed pair"
+    }
+  },
+  "rope": {
+    "radius": 0.02,
+    "texture_pitch_m": 0.12,
+    "uv_note": "u = around circumference 0..1, v = metres along the rope / 0.12 (wrap REPEAT). THREE.TubeGeometry puts the along-path coordinate in uv.x and around in uv.y, so swap them: uv.set(around, along * length / 0.12). Without the swap the twist map is smeared and the rope looks flat and bright. Also bake soot into a vertex colour on the tube (k = 1 - 0.62 * clamp((y-0.8)/7.5)^0.75), set castShadow=false on the rope (it only adds a confusing thin shadow line on the wall) and keep receiveShadow on.",
+    "material": "MI_Rope_Hemp",
+    "sample": "rope_sample.glb (Rope_Segment_1m origin at top end, extends -Y in glTF; Rope_Knot for the hook eye)"
+  },
+  "lighting_notes": {
+    "hearth_shadow_rule": "Anything lifted off the floor (grabbed gift, hook, rope) must have castShadow=false for the hearth light. The hearth sits at Light_Hearth (y=1.45); a 0.5 m gift 3 m above it throws a ~3x magnified umbra across the upper walls (a large dark block). Floor-level gifts may cast; switch castShadow off when a gift leaves the floor and use the Gift_X__ContactShadow plane (scale up, fade out with height) as the only floor shadow.",
+    "suggested_light": {
+      "hearth": "PointLight #ff8a3c intensity 18 decay 2, shadow 1024 PCF radius 14 bias -0.0008 normalBias 0.04 intensity 0.88",
+      "bounce": "PointLight #ff6a2a 0.9 range 7 at y 0.25, no shadow",
+      "hemisphere": "#1a2236 / #3a1a0c 0.18"
+    }
+  },
+  "textures_kb": {
+    "contact_shadow.png": 4,
+    "gifts_color.jpg": 382,
+    "gifts_orm.jpg": 33,
+    "rock_color.jpg": 200,
+    "rock_normal.jpg": 691,
+    "rock_rough.jpg": 176,
+    "rope_color.jpg": 18,
+    "rope_normal.png": 190,
+    "rope_orm.jpg": 10,
+    "shaft_floor_color.jpg": 198,
+    "shaft_floor_normal.jpg": 416,
+    "shaft_floor_rough.jpg": 104,
+    "shaft_wall_color.jpg": 153,
+    "shaft_wall_normal.jpg": 413,
+    "shaft_wall_rough.jpg": 168
+  }
+}

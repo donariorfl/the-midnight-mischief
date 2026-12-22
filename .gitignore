@@ -4,3 +4,9 @@ dist
 .DS_Store
 *.blend1
 .superpowers
+__pycache__
+blender/preview.png
+blender/blindbox.blend
+assets-src
+import-3d
+3D Thingy

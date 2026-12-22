@@ -1,0 +1,359 @@
+/* The inventory: the profile's dark glass and thin white lines, the tier colours as the only accent. */
+.valley-bar {
+  position: fixed;
+  right: 24px;
+  top: 24px;
+  z-index: 12;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  pointer-events: auto;
+  font-family: 'Cossette Titre', 'Arial Narrow', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 220ms ease;
+}
+.valley-bar[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+.inventory-door,
+.help-door {
+  --size: 0.55;
+}
+/* The (?) is the same button, made square: as wide as the frame is tall. */
+.help-door {
+  --edge: max(1px, calc(2 * var(--size) * var(--px)));
+  --side: calc(var(--fs) * 1.25 + 2 * var(--pad-y) + 2 * var(--edge) + 2px);
+  width: var(--side);
+  height: var(--side);
+  flex: none;
+}
+.help-door .cta-fill {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding-inline: 0;
+}
+.help-door .cta-text {
+  text-indent: 0.1em;
+}
+.inventory::backdrop {
+  background: transparent;
+}
+.inventory {
+  --red: #f01216;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  outline: none;
+  margin: 0;
+  user-select: none;
+  place-items: center;
+  background: rgba(2, 3, 8, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-family: 'Cossette Titre', 'Arial Narrow', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.06em;
+  transition: opacity 320ms ease;
+}
+.inventory[open] {
+  display: grid;
+}
+.inventory[data-closing='true'] {
+  opacity: 0;
+  transition-duration: 220ms;
+}
+.inventory-panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(1120px, 94vw);
+  max-height: 88vh;
+  transition: transform 360ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  padding: 26px 30px 8px;
+  background: linear-gradient(160deg, rgba(10, 4, 4, 0.88), rgba(4, 3, 8, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 0 50px rgba(240, 18, 22, 0.1),
+    inset 0 0 70px rgba(0, 0, 0, 0.4);
+}
+.inventory[data-closing='true'] .inventory-panel {
+  transform: translateY(6px) scale(0.99);
+  transition-duration: 220ms;
+}
+@starting-style {
+  .inventory[open], .valley-bar {
+    opacity: 0;
+  }
+  .inventory-panel {
+    transform: translateY(12px) scale(0.985);
+  }
+}
+.valley-bar, .inventory-close {
+  --px: clamp(1px, 0.06944vw, 1.25px);
+}
+.inventory-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+.inventory-head > div:first-child {
+  flex: 1;
+}
+.inventory-title {
+  margin: 0;
+  font: 400 40px/1 'Faculty Glyphic', Georgia, serif;
+  letter-spacing: 0;
+  text-shadow:
+    0 0 7px rgba(255, 255, 255, 0.4),
+    0 0 22px rgba(240, 18, 22, 0.45);
+}
+.inventory-total {
+  margin-top: 9px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.inventory-total b {
+  color: #fff;
+  font-weight: 400;
+}
+.inventory-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: border-color 200ms ease, color 200ms ease, background 200ms ease;
+}
+.inventory-close:is(:hover, :focus-visible) {
+  border-color: rgba(255, 255, 255, 0.85);
+  color: white;
+  background: rgba(255, 255, 255, 0.06);
+}
+.inventory-close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.inventory-body {
+  overflow: auto;
+  padding: 18px 4px 22px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 34px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+.inv-house-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.inv-house-name {
+  margin: 0;
+  font: 400 24px/1.1 'Faculty Glyphic', Georgia, serif;
+  letter-spacing: 0;
+}
+.inv-house-count {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  opacity: 0.75;
+}
+.inv-house.is-complete .inv-house-count {
+  color: #f0c35a;
+  opacity: 1;
+  text-shadow: 0 0 8px rgba(240, 195, 90, 0.6);
+}
+.inv-bar {
+  height: 1px;
+  margin: 8px 0 12px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.inv-bar i {
+  display: block;
+  height: 3px;
+  margin-top: -1px;
+  background: var(--red);
+  box-shadow: 0 0 8px rgba(240, 18, 22, 0.7);
+  transition: width 0.6s ease;
+}
+.inv-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+}
+.inv-item {
+  --tier: #fff;
+  appearance: none;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 9px;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--tier) 38%, transparent);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+.inv-rare {
+  --tier: #8fb8e0;
+}
+.inv-epic {
+  --tier: #c39be6;
+}
+.inv-legendary {
+  --tier: #f0c35a;
+}
+.inv-item.is-have {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--tier) 7%, rgba(255, 255, 255, 0.03));
+  border-color: color-mix(in srgb, var(--tier) 28%, rgba(255, 255, 255, 0.1));
+  border-bottom-color: color-mix(in srgb, var(--tier) 80%, transparent);
+}
+.inv-item.is-have:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--tier) 14%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, var(--tier) 60%, #fff);
+  transform: translateY(-1px);
+}
+.inv-item:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+.inv-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  /* Not found yet: only the outline, in the tier's tone, as on the house profile. */
+  filter: brightness(0) invert(0.4) drop-shadow(0 0 2px color-mix(in srgb, var(--tier) 60%, transparent));
+  opacity: 0.5;
+}
+.inv-item.is-have img {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--tier) 40%, transparent));
+  opacity: 1;
+}
+/* A small plain number in the corner, only when there is more than one: no box, no border. */
+.inv-count {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow:
+    0 0 3px #000,
+    0 0 6px #000;
+  pointer-events: none;
+}
+
+/* One item in the reward card's look, over the grid (inside the dialog, so inside its top layer). */
+.inv-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 3, 8, 0.66);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transition: opacity 280ms ease;
+}
+.inv-detail[data-closing='true'] {
+  opacity: 0;
+  transition-duration: 200ms;
+  pointer-events: none;
+}
+@starting-style {
+  .inv-detail {
+    opacity: 0;
+  }
+}
+.inv-detail .rooftop-card.inv-detail-card {
+  position: relative;
+  right: auto;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  width: min(400px, 90vw);
+  transition:
+    transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 280ms ease;
+}
+.inv-detail[data-closing='true'] .rooftop-card.inv-detail-card {
+  transform: translateY(6px) scale(0.985);
+}
+@starting-style {
+  .inv-detail .rooftop-card.inv-detail-card {
+    transform: translateY(10px) scale(0.985);
+  }
+}
+/* The reveal inside it is the card's own, only quicker: this is a look back, not a drumroll. */
+.inv-detail .rooftop-card *,
+.inv-detail .rooftop-card *::before {
+  animation-delay: 0.06s !important;
+  animation-duration: 0.55s !important;
+}
+.inv-detail .rooftop-card .rooftop-card-picture { animation-duration: 0.7s !important; }
+.inv-detail .rooftop-card .rooftop-card-light {
+  animation-delay: 0s !important;
+  animation-duration: 7s !important;
+}
+.inv-detail .rooftop-card {
+  animation-delay: 0s !important;
+  animation-duration: 0.4s !important;
+}
+@media (max-width: 860px) {
+  .inventory-head {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .inventory-body {
+    grid-template-columns: 1fr;
+  }
+  .inventory-panel {
+    padding: 18px 16px 6px;
+  }
+  .inventory-title {
+    font-size: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inventory, .inventory-panel, .valley-bar, .inv-detail, .inv-detail .rooftop-card.inv-detail-card, .inv-item {
+    transition: none;
+  }
+}
+
+/* Buttons inside the reward card keep a readable size on narrow screens (the landing's scale shrinks with the width). */
+.rooftop-card .cta,
+.inv-detail .cta {
+  --px: clamp(1px, 0.06944vw, 1.25px);
+}

@@ -1,0 +1,30 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #060a14;
+  color: #dbe4f5;
+  font-family: system-ui, sans-serif;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+canvas {
+  touch-action: none;
+}

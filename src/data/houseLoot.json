@@ -1,0 +1,752 @@
+[
+ {
+  "key": "chloe",
+  "name": "Chloe",
+  "persona": "Her kitchen is always warm, and there is usually something cooling on the counter. Neighbours swear her cookies taste different every time they try the recipe themselves.",
+  "tiers": {
+   "common": [
+    {
+     "id": "eggs",
+     "name": "Sunny-Side Egg Tray",
+     "thing": "Egg Tray"
+    },
+    {
+     "id": "spoons",
+     "name": "Measuring Spoon Set",
+     "thing": "Measuring Spoons"
+    },
+    {
+     "id": "jar",
+     "name": "Hands-Off Cookie Jar",
+     "thing": "Cookie Jar"
+    },
+    {
+     "id": "tissue",
+     "name": "Bottomless Tissue Box",
+     "thing": "Tissue Box"
+    }
+   ],
+   "rare": [
+    {
+     "id": "pin",
+     "name": "Rolling Pin of Justice",
+     "thing": "Rolling Pin"
+    },
+    {
+     "id": "cheese",
+     "name": "Holey Swiss Cheese",
+     "thing": "Cheese"
+    },
+    {
+     "id": "spatula",
+     "name": "Toasty Spatula",
+     "thing": "Burnt Spatula"
+    }
+   ],
+   "epic": [
+    {
+     "id": "wine",
+     "name": "“Cooking” Wine",
+     "thing": "Wine"
+    },
+    {
+     "id": "grater",
+     "name": "Ruthless Cheese Grater",
+     "thing": "Cheese Grater"
+    },
+    {
+     "id": "trophy",
+     "name": "Best Baker Trophy",
+     "thing": "Best Baker"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "croissant",
+     "name": "24-Karat Croissant",
+     "thing": "Golden Croissant"
+    },
+    {
+     "id": "recipe",
+     "name": "Chloe’s Secret Recipe",
+     "thing": "Top Secret Recipe"
+    }
+   ]
+  }
+ },
+ {
+  "key": "jules",
+  "name": "Jules",
+  "persona": "Jules keeps a remarkably tidy display shelf and remembers exactly where everything belongs. Some things stay in their boxes, just in case they become worth more one day.",
+  "tiers": {
+   "common": [
+    {
+     "id": "fish",
+     "name": "Stone Fish Statue",
+     "thing": "Stone Fish"
+    },
+    {
+     "id": "painting",
+     "name": "Stolen Starry Night",
+     "thing": "Starry Night"
+    },
+    {
+     "id": "piggybank",
+     "name": "Rainy-Day Piggy Bank",
+     "thing": "Piggy Bank"
+    }
+   ],
+   "rare": [
+    {
+     "id": "snowglobe",
+     "name": "Shake-Me Snow Globe",
+     "thing": "Snow Globe"
+    },
+    {
+     "id": "rabbit",
+     "name": "Bedtime Bunny Doll",
+     "thing": "Rabbit Doll"
+    }
+   ],
+   "epic": [
+    {
+     "id": "lamp",
+     "name": "Midnight Reading Lamp",
+     "thing": "Lamp"
+    },
+    {
+     "id": "keycap",
+     "name": "Solid Gold F Keycap",
+     "thing": "Golden F"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "goldhen",
+     "name": "Crowned Golden Hen",
+     "thing": "Crowned Hen"
+    },
+    {
+     "id": "diamond",
+     "name": "Showstopper Diamond",
+     "thing": "Boxed Diamond"
+    },
+    {
+     "id": "belt",
+     "name": "Heavyweight Boxing Belt",
+     "thing": "Boxing Belt"
+    }
+   ]
+  }
+ },
+ {
+  "key": "benny",
+  "name": "Benny",
+  "persona": "There is almost always something playing at Benny’s place. Records, drumsticks and a half-finished pack of cigarettes tend to pile up wherever he last sat down.",
+  "tiers": {
+   "common": [
+    {
+     "id": "headphone",
+     "name": "Big Bass Headphones",
+     "thing": "Headphones"
+    },
+    {
+     "id": "mixtape",
+     "name": "Getaway Mixtape",
+     "thing": "Mixtape"
+    },
+    {
+     "id": "drumsticks",
+     "name": "Offbeat Drumsticks",
+     "thing": "Drumsticks"
+    },
+    {
+     "id": "cigarettes",
+     "name": "Backstage Cigarette Pack",
+     "thing": "Cigarettes"
+    }
+   ],
+   "rare": [
+    {
+     "id": "beanie",
+     "name": "Bedhead Beanie",
+     "thing": "Beanie"
+    },
+    {
+     "id": "cymbals",
+     "name": "Not-So-Silent Cymbals",
+     "thing": "Cymbals"
+    }
+   ],
+   "epic": [
+    {
+     "id": "pedal",
+     "name": "Fuzz Guitar Pedal",
+     "thing": "Guitar Pedal"
+    },
+    {
+     "id": "amp",
+     "name": "Turn-It-Up Mini Amp",
+     "thing": "Mini Amplifier"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "keyboard",
+     "name": "Tiny Piano Keyboard",
+     "thing": "Mini Keyboard"
+    },
+    {
+     "id": "mic",
+     "name": "After-Hours Jazz Mic",
+     "thing": "Jazz Microphone"
+    }
+   ]
+  }
+ },
+ {
+  "key": "ashley",
+  "name": "Ashley",
+  "persona": "Ashley leaves a little room on the sofa for Kimmy and finds fur on just about everything she owns. The treats are always close by, and Kimmy has a collar for special occasions.",
+  "tiers": {
+   "common": [
+    {
+     "id": "cushion",
+     "name": "Cat-Claimed Cushion",
+     "thing": "Cushion"
+    },
+    {
+     "id": "dry_bag",
+     "name": "Midnight Cat Kibble",
+     "thing": "Cat Food"
+    },
+    {
+     "id": "fish_toy",
+     "name": "Catnip Fish Plush",
+     "thing": "Fabric Fish"
+    },
+    {
+     "id": "fish_bone",
+     "name": "Leftover Fish Bones",
+     "thing": "Fish Skeleton"
+    }
+   ],
+   "rare": [
+    {
+     "id": "bowl",
+     "name": "Her Majesty’s Cat Bowl",
+     "thing": "Cat Bowl"
+    },
+    {
+     "id": "mouse",
+     "name": "Hide-and-Seek Toy Mouse",
+     "thing": "Toy Mouse"
+    },
+    {
+     "id": "yarn",
+     "name": "Forbidden Yarn Ball",
+     "thing": "Yarn Ball"
+    }
+   ],
+   "epic": [
+    {
+     "id": "mug",
+     "name": "Cat Mom’s Mug",
+     "thing": "Mug"
+    },
+    {
+     "id": "paw_cement",
+     "name": "Paw Print in Cement",
+     "thing": "Paw Print"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "crown",
+     "name": "Kimmy’s Crown",
+     "thing": "Crown"
+    },
+    {
+     "id": "collar",
+     "name": "Kimmy’s Cat Collar",
+     "thing": "Kimmy’s Collar"
+    }
+   ]
+  }
+ },
+ {
+  "key": "vivienne",
+  "name": "Vivienne",
+  "persona": "Vivienne is rarely home without somewhere to be. Her evenings begin at the mirror, with a glass of wine nearby and a few final choices to make.",
+  "tiers": {
+   "common": [
+    {
+     "id": "wine",
+     "name": "One Last Glass of Wine",
+     "thing": "Wine"
+    },
+    {
+     "id": "lipstick",
+     "name": "Kiss-Proof Lipstick",
+     "thing": "Lipstick"
+    },
+    {
+     "id": "compact",
+     "name": "Last-Look Pocket Mirror",
+     "thing": "Compact Mirror"
+    },
+    {
+     "id": "digicam",
+     "name": "Afterparty Digicam",
+     "thing": "Digicam"
+    }
+   ],
+   "rare": [
+    {
+     "id": "sunglasses",
+     "name": "Cat-Eye Sunglasses",
+     "thing": "Sunglasses"
+    },
+    {
+     "id": "clutch",
+     "name": "Lipstick-Only Clutch",
+     "thing": "Clutch"
+    },
+    {
+     "id": "perfume",
+     "name": "Eau de Trouble Perfume",
+     "thing": "Perfume"
+    },
+    {
+     "id": "handbag",
+     "name": "Front Row Handbag",
+     "thing": "Handbag"
+    }
+   ],
+   "epic": [
+    {
+     "id": "pearls",
+     "name": "Clutchable Pearls",
+     "thing": "Pearls"
+    },
+    {
+     "id": "fan",
+     "name": "Encore Hand Fan",
+     "thing": "Fan"
+    },
+    {
+     "id": "blackcard",
+     "name": "No-Limit Black Card",
+     "thing": "Black Card"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "ring",
+     "name": "Marry Me Diamond Ring",
+     "thing": "Ring"
+    },
+    {
+     "id": "heel",
+     "name": "One Gold Stiletto",
+     "thing": "Golden Heel"
+    }
+   ]
+  }
+ },
+ {
+  "key": "elliot",
+  "name": "Elliot",
+  "persona": "Elliot keeps receipts from places worth going back to and takes a photo before anyone can touch the table. There is usually something good tucked away in the fridge.",
+  "tiers": {
+   "common": [
+    {
+     "id": "onigiri",
+     "name": "Getaway Onigiri",
+     "thing": "Onigiri"
+    },
+    {
+     "id": "burger",
+     "name": "Mini Burger Keychain",
+     "thing": "Burger Keychain"
+    },
+    {
+     "id": "pan",
+     "name": "Pancake Flip Frying Pan",
+     "thing": "Frying Pan"
+    },
+    {
+     "id": "pizza",
+     "name": "The Last Pizza Slice",
+     "thing": "Pizza Slice"
+    },
+    {
+     "id": "donut",
+     "name": "Slightly Used Donut",
+     "thing": "Donut"
+    }
+   ],
+   "rare": [
+    {
+     "id": "noodles",
+     "name": "Rooster Noodle Bowl",
+     "thing": "Rooster Bowl"
+    },
+    {
+     "id": "plate",
+     "name": "Licked-Clean Plate",
+     "thing": "Plate"
+    },
+    {
+     "id": "baguette",
+     "name": "Battle Baguette",
+     "thing": "Baguette"
+    }
+   ],
+   "epic": [
+    {
+     "id": "beer",
+     "name": "Last Beer in the Fridge",
+     "thing": "Beer Bottle"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "salmon",
+     "name": "Salmon to Go",
+     "thing": "Wrapped Salmon"
+    },
+    {
+     "id": "ramen",
+     "name": "Just the Ramen Bowl",
+     "thing": "Ramen Bowl"
+    },
+    {
+     "id": "caviar",
+     "name": "Payday Caviar",
+     "thing": "Caviar"
+    }
+   ]
+  }
+ },
+ {
+  "key": "marcus",
+  "name": "Marcus",
+  "persona": "Marcus starts the morning with the newspaper and has a favourite chair nobody else quite sits in properly. If something breaks, he already knows which tool to look for.",
+  "tiers": {
+   "common": [
+    {
+     "id": "newspaper",
+     "name": "Yesterday’s Newspaper",
+     "thing": "Newspaper"
+    },
+    {
+     "id": "glasses",
+     "name": "Dad’s Reading Glasses",
+     "thing": "Reading Glasses"
+    },
+    {
+     "id": "flipflop",
+     "name": "Dad’s Spare Flip-Flop",
+     "thing": "Flip-Flop"
+    },
+    {
+     "id": "plant",
+     "name": "Thirsty Houseplant",
+     "thing": "Plant"
+    }
+   ],
+   "rare": [
+    {
+     "id": "radio",
+     "name": "Dad’s Old Radio",
+     "thing": "Radio"
+    },
+    {
+     "id": "hat",
+     "name": "Lucky Bucket Hat",
+     "thing": "Bucket Hat"
+    }
+   ],
+   "epic": [
+    {
+     "id": "whisky",
+     "name": "Top-Shelf Whisky",
+     "thing": "Whisky"
+    },
+    {
+     "id": "catch",
+     "name": "The Fish That Got Away",
+     "thing": "Fresh Catch"
+    },
+    {
+     "id": "case",
+     "name": "Secret Cigarette Case",
+     "thing": "Cigarette Case"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "watch",
+     "name": "Dad’s Vintage Watch",
+     "thing": "Watch"
+    },
+    {
+     "id": "golf",
+     "name": "24-Karat Golf Ball",
+     "thing": "Golden Golf Ball"
+    }
+   ]
+  }
+ },
+ {
+  "key": "ronald",
+  "name": "Ronald",
+  "persona": "Ronald likes an early start and rarely leaves the house without a watch on his wrist. There is a fresh towel by the door and usually another pair of shoes on its way.",
+  "tiers": {
+   "common": [
+    {
+     "id": "socks",
+     "name": "The Lone Gym Sock",
+     "thing": "Sock"
+    },
+    {
+     "id": "helmet",
+     "name": "Crash-Tested Bike Helmet",
+     "thing": "Cycling Helmet"
+    }
+   ],
+   "rare": [
+    {
+     "id": "bib",
+     "name": "Race Bib No. 0421",
+     "thing": "Race Bib"
+    },
+    {
+     "id": "smartwatch",
+     "name": "One More Lap Smartwatch",
+     "thing": "Smartwatch"
+    }
+   ],
+   "epic": [
+    {
+     "id": "tennis",
+     "name": "Match Point Tennis Ball",
+     "thing": "Tennis Ball"
+    },
+    {
+     "id": "dumbbell",
+     "name": "Lone Silver Dumbbell",
+     "thing": "Dumbbell"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "medal",
+     "name": "42K Marathon Medal",
+     "thing": "Marathon Medal"
+    },
+    {
+     "id": "kettlebell",
+     "name": "Solid Gold Kettlebell",
+     "thing": "Gold Kettlebell"
+    }
+   ]
+  }
+ },
+ {
+  "key": "sophie",
+  "name": "Sophie",
+  "persona": "Sophie comes home with little reminders of every trip and somehow always has another one in mind. Her suitcase is never put away for very long.",
+  "tiers": {
+   "common": [
+    {
+     "id": "pillow",
+     "name": "Red-Eye Neck Pillow",
+     "thing": "Travel Pillow"
+    },
+    {
+     "id": "sunglasses",
+     "name": "Duty-Free Sunglasses",
+     "thing": "Sunglasses"
+    },
+    {
+     "id": "sunhat",
+     "name": "Oversized Sun Hat",
+     "thing": "Sun Hat"
+    },
+    {
+     "id": "coffee",
+     "name": "Jet Lag Coffee",
+     "thing": "Takeaway Coffee"
+    }
+   ],
+   "rare": [
+    {
+     "id": "globe",
+     "name": "Spin-to-Pick Globe",
+     "thing": "Globe"
+    },
+    {
+     "id": "actioncam",
+     "name": "Daredevil Action Cam",
+     "thing": "Action Camera"
+    }
+   ],
+   "epic": [
+    {
+     "id": "camera",
+     "name": "Final Roll Film Camera",
+     "thing": "Film Camera"
+    },
+    {
+     "id": "compass",
+     "name": "Lost Compass Keychain",
+     "thing": "Compass Keychain"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "suitcase",
+     "name": "Overpacked Suitcase",
+     "thing": "Suitcase"
+    },
+    {
+     "id": "passport",
+     "name": "Frequent Flyer Passport",
+     "thing": "Passport"
+    }
+   ]
+  }
+ },
+ {
+  "key": "alex",
+  "name": "Alex",
+  "persona": "Alex has a habit of checking one last thing before bed. The desk is neatly arranged, the calendar is full, and lunch is often eaten between calls.",
+  "tiers": {
+   "common": [
+    {
+     "id": "pen",
+     "name": "Fine-Print Pen",
+     "thing": "Pen"
+    },
+    {
+     "id": "notebook",
+     "name": "Off-the-Books Notebook",
+     "thing": "Notebook"
+    },
+    {
+     "id": "mug",
+     "name": "Deadline Coffee Mug",
+     "thing": "Mug"
+    },
+    {
+     "id": "sandwich",
+     "name": "Not My Sandwich",
+     "thing": "Sandwich"
+    }
+   ],
+   "rare": [
+    {
+     "id": "tie",
+     "name": "Overtime Necktie",
+     "thing": "Tie"
+    },
+    {
+     "id": "calendar",
+     "name": "Fully Booked Desk Calendar",
+     "thing": "Calendar"
+    },
+    {
+     "id": "book",
+     "name": "Read-Later Self-Help Book",
+     "thing": "Productivity Book"
+    }
+   ],
+   "epic": [
+    {
+     "id": "keyboard",
+     "name": "Reply All Keyboard",
+     "thing": "Keyboard"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "wallet",
+     "name": "Payday Wallet",
+     "thing": "Wallet"
+    },
+    {
+     "id": "laptop",
+     "name": "Find My MacBook",
+     "thing": "MacBook"
+    }
+   ]
+  }
+ },
+ {
+  "key": "jesslyn",
+  "name": "Jesslyn",
+  "persona": "Jesslyn likes everything just right before the camera comes out. There is usually a light set up somewhere, a drink within reach, and something waiting to be photographed.",
+  "tiers": {
+   "common": [
+    {
+     "id": "compact",
+     "name": "Selfie Check Mirror",
+     "thing": "Compact Mirror"
+    },
+    {
+     "id": "roller",
+     "name": "Beauty Sleep Hair Roller",
+     "thing": "Hair Roller"
+    }
+   ],
+   "rare": [
+    {
+     "id": "tripod",
+     "name": "Tiny Desk Tripod",
+     "thing": "Tripod"
+    },
+    {
+     "id": "palette",
+     "name": "Glam Makeup Palette",
+     "thing": "Makeup Palette"
+    },
+    {
+     "id": "tablet",
+     "name": "Doomscroll Tablet",
+     "thing": "Tablet"
+    }
+   ],
+   "epic": [
+    {
+     "id": "dryer",
+     "name": "Jet Engine Hair Dryer",
+     "thing": "Hair Dryer"
+    },
+    {
+     "id": "phone",
+     "name": "Phone at 1%",
+     "thing": "Phone"
+    },
+    {
+     "id": "mirrorless",
+     "name": "Vlogger’s Camera",
+     "thing": "Mirrorless Camera"
+    },
+    {
+     "id": "tumbler",
+     "name": "Big Sip Tumbler",
+     "thing": "Tumbler"
+    }
+   ],
+   "legendary": [
+    {
+     "id": "award",
+     "name": "Jesslyn’s Gold Play Button",
+     "thing": "Gold Play Button"
+    }
+   ]
+  }
+ }
+]
