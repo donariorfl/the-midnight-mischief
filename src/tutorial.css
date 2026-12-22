@@ -97,7 +97,7 @@
   pointer-events: none;
   animation: tutorial-out 0.55s cubic-bezier(0.4, 0, 0.6, 1) both;
 }
-.tutorial-slide.is-out :is(.tutorial-word, .tutorial-text, .tutorial-shot, .tutorial-tiers li) {
+.tutorial-slide.is-out :is(.tutorial-eyebrow, .tutorial-word, .tutorial-text, .tutorial-shot, .tutorial-tiers li) {
   animation: none;
 }
 @keyframes tutorial-out {
@@ -137,6 +137,7 @@
   letter-spacing: 0.3em;
   color: var(--red);
   text-shadow: 0 0 8px rgba(240, 18, 22, 0.6);
+  animation: focus-in 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s both;
 }
 .tutorial-eyebrow i {
   width: 28px;
@@ -275,6 +276,7 @@
   }
   .tutorial-slide.is-out,
   .tutorial-shot,
+  .tutorial-eyebrow,
   .tutorial-word,
   .tutorial-text,
   .tutorial-tiers li {
