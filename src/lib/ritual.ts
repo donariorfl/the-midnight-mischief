@@ -29,7 +29,18 @@ export type Ritual = {
   peak: number
 }
 
-export const idleRitual = (): Ritual => ({ phase: 'idle', charge: 0, since: 0, lit: -1, tick: 0, pause: 0, left: 0, growth: 1, duration: 0, peak: 0 })
+export const idleRitual = (): Ritual => ({
+  phase: 'idle',
+  charge: 0,
+  since: 0,
+  lit: -1,
+  tick: 0,
+  pause: 0,
+  left: 0,
+  growth: 1,
+  duration: 0,
+  peak: 0,
+})
 
 /** Jumps per second. */
 export function rollRate(charge: number, calm: boolean): number {
@@ -68,7 +79,9 @@ export function stepRitual(
 
   switch (state.phase) {
     case 'idle':
-      return held ? { ...idleRitual(), phase: 'rolling', charge: step / HOLD_SECONDS, lit: jump(-1, houses, random) } : state
+      return held
+        ? { ...idleRitual(), phase: 'rolling', charge: step / HOLD_SECONDS, lit: jump(-1, houses, random) }
+        : state
     case 'rolling': {
       if (!held) {
         if (state.since < MIN_HOLD_SECONDS) return { ...idleRitual(), phase: 'draining', charge: state.charge }

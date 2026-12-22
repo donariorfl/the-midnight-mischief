@@ -67,9 +67,24 @@ export function stepMotion(motion: Motion, ritual: Ritual, dt: number): Motion {
   // The gather pushes a little past where the hold got to, in proportion to it.
   const surge = Math.min(1, next.fromEnergy * 1.5)
   // After the release it lingers and settles slowly rather than switching off.
-  next.energy = damp(motion.energy, charging ? ritual.charge : gathering ? surge : 0, charging ? 5 : gathering ? 3 : 1.7, step)
-  next.dream = damp(motion.dream, rolling ? 0.35 + ritual.charge * 0.65 : gathering ? next.fromDream : 0, gathering ? 6 : rolling ? 4 : 2.2, step)
-  next.pull = damp(motion.pull, charging ? ritual.charge : gathering ? surge : melting ? -0.35 : 0, melting ? 2.1 : 4, step)
+  next.energy = damp(
+    motion.energy,
+    charging ? ritual.charge : gathering ? surge : 0,
+    charging ? 5 : gathering ? 3 : 1.7,
+    step,
+  )
+  next.dream = damp(
+    motion.dream,
+    rolling ? 0.35 + ritual.charge * 0.65 : gathering ? next.fromDream : 0,
+    gathering ? 6 : rolling ? 4 : 2.2,
+    step,
+  )
+  next.pull = damp(
+    motion.pull,
+    charging ? ritual.charge : gathering ? surge : melting ? -0.35 : 0,
+    melting ? 2.1 : 4,
+    step,
+  )
 
   if (gathering) {
     // Anticipation: squeezed down, accelerating into the release.

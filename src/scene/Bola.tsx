@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { AdditiveBlending, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three'
 import { usePointer } from '../lib/pointer'
-import { Kado } from './Kado'
+import { Orbs } from './Orbs'
 import { live, ORB_POSITION, ORB_RADIUS } from './ritualState'
 import { groundAt, radialTexture } from './stage'
 
@@ -79,7 +79,13 @@ export function Bola() {
     if (!root.current || !body.current || !gift.current || !lamp.current) return
     const time = state.clock.elapsedTime
     const step = Math.min(dt, 0.05)
-    const { energy, solid, size: scale } = live.motion
+    const { energy } = live.motion
+    // On the landing there is nothing. After Enter a warm light gathers first (`light`), then the glass and
+    // its gift condense in it (`show`), growing from a little smaller to full size.
+    const show = live.orbShow
+    const solid = live.motion.solid * show
+    const lit = live.motion.solid * live.orbLight
+    const scale = live.motion.size * (0.72 + 0.28 * show)
 
     // Drawn a little toward a cursor that comes near.
     let pullX = 0
@@ -133,11 +139,11 @@ export function Bola() {
     parts.flakes.uniforms.pixelRatio.value = state.viewport.dpr
 
     // Brightest just as it melts, then gone with it.
-    const melting = solid * (1 - solid)
-    lamp.current.intensity = (0.8 + energy * energy * 4.5 + (hover.current ? 0.7 : 0)) * solid + melting * 16
+    const melting = live.motion.solid * (1 - live.motion.solid)
+    lamp.current.intensity = (0.8 + energy * energy * 4.5 + (hover.current ? 0.7 : 0)) * lit + melting * 16
     if (halo.current) {
-      halo.current.scale.setScalar(3 + energy * 2.2 + (1 - solid) * 2.5)
-      ;(halo.current.material as SpriteMaterial).opacity = (0.05 + energy * energy * 0.16) * solid + melting * 1.1
+      halo.current.scale.setScalar(3 + energy * 2.2 + (1 - live.motion.solid) * 2.5 + (live.orbLight - show) * 2.4)
+      ;(halo.current.material as SpriteMaterial).opacity = (0.05 + energy * energy * 0.16) * lit + melting * 1.1
     }
     if (shade.current) {
       shade.current.scale.setScalar(scale * (1 - magnet.offset.y * 0.3))
@@ -161,7 +167,7 @@ export function Bola() {
       <group ref={root} position={ORB_POSITION}>
         <group ref={body}>
           <group ref={gift} position={[0, -0.16, 0]}>
-            <Kado />
+            <Orbs />
           </group>
           {/* Snow filling the bottom of the globe. */}
           <mesh>

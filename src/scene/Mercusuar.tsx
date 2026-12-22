@@ -98,6 +98,8 @@ export function Mercusuar() {
     speed.current = MathUtils.damp(speed.current, lighthouseSpeed(live.ritual.charge), 7, step)
     angle.current = (angle.current + ((step * speed.current) / tune.putaran) * Math.PI * 2) % (Math.PI * 2)
     syncTuning(tune)
+    // The beam still sweeps the air on the landing, but does not light the ground and rocks.
+    beamUniforms.tunePermukaan.value = tune.permukaan * live.lights
     // Brighter and tighter as it spins up, so the speed is unmistakable.
     const drive = (speed.current - 1) / (MAX_LIGHTHOUSE_SPEED - 1)
     beamUniforms.tuneTerang.value = tune.terang * (1 + drive * 2.2)

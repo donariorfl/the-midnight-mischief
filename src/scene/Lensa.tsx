@@ -21,6 +21,8 @@ const fragmentShader = /* glsl */ `
   // Seconds from the moment the globe starts to melt; below -GATHER means nothing is happening.
   uniform float burst;
   uniform float daze;
+  // The dive toward the drawn house, 0..1: the picture blurs and softens the way it does after the release.
+  uniform float dive;
 
   float lensHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -199,6 +201,24 @@ const fragmentShader = /* glsl */ `
       color = mix(color, color * vec3(0.6, 0.5, 0.95), spot * after * 0.75);
       color += vec3(0.02, 0.13, 0.08) * rim * after;
     }
+    if (dive > 0.003) {
+      float k = dive * dive * (3.0 - 2.0 * dive);
+      vec3 soft = vec3(0.0);
+      for (int i = 0; i < 18; i++) {
+        float a = float(i) * 2.39996;
+        float d = sqrt((float(i) + 0.5) / 18.0) * (0.004 + 0.034 * k);
+        soft += texture2D(inputBuffer, uv + vec2(cos(a), sin(a)) * d / aspect).rgb;
+      }
+      soft /= 18.0;
+      vec2 fromMid = uv - 0.5;
+      vec3 split = vec3(
+        texture2D(inputBuffer, 0.5 + fromMid * (1.0 - 0.012 * k)).r,
+        soft.g,
+        texture2D(inputBuffer, 0.5 + fromMid * (1.0 + 0.012 * k)).b
+      );
+      color = mix(color, mix(soft, split, 0.5), min(1.0, k * 1.15));
+      color *= 1.0 - 0.35 * smoothstep(0.3, 1.0, dive);
+    }
     outputColor = vec4(color, inputColor.a);
   }
 `
@@ -218,6 +238,7 @@ class LensEffect extends Effect {
         ['seconds', new Uniform(0)],
         ['burst', new Uniform(-10)],
         ['daze', new Uniform(0)],
+        ['dive', new Uniform(0)],
       ]),
     })
   }
@@ -238,11 +259,14 @@ export function Lensa() {
     set('orbCenter').value.set((scratch.centre.x + 1) / 2, (scratch.centre.y + 1) / 2)
     const full = (Math.abs(scratch.edge.x - scratch.centre.x) / 2) * (state.size.width / state.size.height)
     set('orbRadius').value = full * live.motion.size
-    set('glass').value = live.motion.solid
+    set('glass').value = live.motion.solid * live.orbShow
     set('dream').value = live.calm ? 0 : live.motion.dream
     set('seconds').value = state.clock.elapsedTime
     set('burst').value = live.calm ? -10 : burstTime()
     set('daze').value = live.calm ? 0 : dazeAmount(burstTime())
+    // The same soft blur and dimming as the dive, used the other way: the picture arrives out of it.
+    const arrive = 1 - live.arrive
+    set('dive').value = Math.max(live.dive, 0.8 * arrive * arrive)
   })
 
   return <primitive object={effect} />

@@ -4,11 +4,13 @@ import { MathUtils, PointLight, Vector3 } from 'three'
 import { shouldRefreshShadow } from '../lib/budget'
 import { marchRay } from '../lib/ground'
 import { usePointer } from '../lib/pointer'
+import { live } from './ritualState'
 import { groundAt } from './stage'
 
 const HOVER = 2.4
 // Closer than this the lamp sits on the front rocks and washes them out.
 const NEAREST_Z = 2.5
+const LAMP = 10
 
 /** An unseen warm lamp that travels over snow and rocks: only what it lights gives it away. */
 export function CahayaCursor({ shadows }: { shadows: boolean }) {
@@ -24,6 +26,8 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
   useFrame((_, dt) => {
     if (!light.current) return
     const step = Math.min(dt, 0.05)
+    // Off on the landing, back with the rest of the valley's light after Enter.
+    light.current.intensity = LAMP * live.lights
     const ndc = pointer.current
     if (ndc) {
       ray.set(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize()
@@ -54,7 +58,7 @@ export function CahayaCursor({ shadows }: { shadows: boolean }) {
       ref={light}
       position={[0, HOVER, 0]}
       color="#ffe2c4"
-      intensity={10}
+      intensity={0}
       distance={12}
       decay={1.5}
       castShadow={shadows}

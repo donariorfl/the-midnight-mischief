@@ -204,7 +204,8 @@ export function Jendela() {
       sum[stretch] += levels[i]
       count[stretch] += 1
     })
-    villageLight.value.set(sum[0] / count[0], sum[1] / count[1], sum[2] / count[2])
+    // The lit windows themselves stay on; the warm spill they lay on the snow waits for the lights.
+    villageLight.value.set(sum[0] / count[0], sum[1] / count[1], sum[2] / count[2]).multiplyScalar(live.lights)
   })
 
   return (

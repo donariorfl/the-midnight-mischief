@@ -1,0 +1,253 @@
+.chimney {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #050302;
+  color: #f1e6d6;
+  font-family: 'Arial Narrow', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  text-transform: uppercase;
+  cursor: none;
+  animation: chimney-in 1.4s ease both;
+}
+.chimney canvas {
+  display: block;
+}
+@keyframes chimney-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  letter-spacing: 0.06em;
+}
+.hud button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.hud-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #050302;
+  font-size: 14px;
+}
+.hud-top {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+.meter,
+.climb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.meter-name {
+  opacity: 0.7;
+}
+.meter-track {
+  width: 220px;
+  height: 6px;
+  background: rgba(255, 240, 220, 0.14);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: #ffb35c;
+  transition: background-color 0.4s ease;
+  will-change: transform;
+}
+.meter-fill[data-level='mid'] {
+  background: #ff7a2a;
+}
+.meter-fill[data-level='high'] {
+  background: #f01216;
+  box-shadow: 0 0 14px #f01216;
+}
+.meter-value {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+.reticle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 1px solid rgba(255, 240, 220, 0.7);
+  border-radius: 50%;
+  transition:
+    width 0.18s ease,
+    height 0.18s ease,
+    margin 0.18s ease,
+    opacity 0.2s ease,
+    border-color 0.2s ease;
+  will-change: transform;
+}
+.reticle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.reticle[data-state='hover'] {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-color: #ffd9a0;
+  color: #ffd9a0;
+}
+.reticle[data-state='haul'] {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-color: #ffb35c;
+}
+.reticle[data-state='off'] {
+  opacity: 0.25;
+}
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+}
+.controls-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.45;
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(255, 244, 220, 0.85),
+    rgba(255, 200, 120, 0.35) 55%,
+    transparent 80%
+  );
+  animation: flash 1.4s ease both;
+}
+@keyframes flash {
+  from {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+.outcome {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(5, 3, 2, 0.55);
+  animation: chimney-in 0.9s ease 0.5s both;
+}
+.outcome h2 {
+  margin: 0;
+  font-family: 'Faculty Glyphic', Georgia, serif;
+  font-weight: 400;
+  font-size: 64px;
+  color: #f01216;
+  text-shadow: 0 0 18px #ef181c;
+}
+.outcome-success h2 {
+  color: #ffd9a0;
+  text-shadow: 0 0 18px #ff9a4a;
+}
+.placeholder {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.7;
+  max-width: 420px;
+  text-align: center;
+  text-transform: none;
+}
+.outcome-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.chip {
+  appearance: none;
+  background: none;
+  color: #fff;
+  border: 1px solid #fff;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 13px;
+  text-transform: uppercase;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.chip:hover,
+.chip:focus-visible {
+  background: #fff;
+  color: #000;
+}
+.debug {
+  position: absolute;
+  right: 20px;
+  bottom: 60px;
+  margin: 0;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.6);
+  font:
+    11px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.chimney[data-calm],
+.chimney.calm {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chimney,
+  .outcome,
+  .flash {
+    animation-duration: 0.01s;
+  }
+}
+
+.chimney[data-open='false'] {
+  opacity: 0;
+  animation: none;
+}

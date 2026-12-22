@@ -36,7 +36,11 @@ export function snowDetail(size: number): Uint8Array {
       broad[j * size + i] = clumps
       // Heights are in texels, so the tilt looks the same at any texture size.
       height[j * size + i] =
-        size * (clumps * 0.02 + noise(u, v, 7, 19, 3) * 0.008 + noise(u, v, 31, 31, 4) * 0.004 + noise(u, v, 64, 64, 5) * 0.0016)
+        size *
+        (clumps * 0.02 +
+          noise(u, v, 7, 19, 3) * 0.008 +
+          noise(u, v, 31, 31, 4) * 0.004 +
+          noise(u, v, 64, 64, 5) * 0.0016)
     }
   }
 

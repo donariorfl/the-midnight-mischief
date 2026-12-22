@@ -1,13 +1,15 @@
-import { useThree } from '@react-three/fiber'
-import { useMemo } from 'react'
-import { AdditiveBlending, BackSide, CanvasTexture, Color } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import { AdditiveBlending, BackSide, CanvasTexture, Color, type DirectionalLight } from 'three'
 import { moonPosition } from '../lib/moon'
 import { moonDirection } from './materials'
+import { live } from './ritualState'
 import { CAMERA, radialTexture, TARGET } from './stage'
 
 export const HORIZON = '#233352'
 const ZENITH = '#04070f'
 const MOON_DISTANCE = 60
+const MOON_KEY = 2.2
 
 const skyUniforms = {
   horizon: { value: new Color(HORIZON) },
@@ -66,6 +68,12 @@ export function Langit({ shadowSize }: { shadowSize: number }) {
     [],
   )
   const { width, height } = useThree((state) => state.size)
+  const key = useRef<DirectionalLight>(null)
+  // The moon's light on surfaces is off on the landing and returns after Enter. The sky, the moon itself
+  // and the ambient fill stay, so the valley is still there to be seen, dark.
+  useFrame(() => {
+    if (key.current) key.current.intensity = MOON_KEY * live.lights
+  })
 
   const position = moonPosition(width / height, CAMERA, TARGET, MOON_DISTANCE)
   moonDirection.value.set(position[0], position[1] - CAMERA[1], position[2] - CAMERA[2]).normalize()
@@ -96,10 +104,11 @@ export function Langit({ shadowSize }: { shadowSize: number }) {
       </group>
       {/* Key light: low and from the moon's side, so every drift and stone throws a long shadow. */}
       <directionalLight
+        ref={key}
         name="bulan"
         position={[-14, 17, -5]}
         color="#a8c2ff"
-        intensity={2.2}
+        intensity={0}
         castShadow
         shadow-autoUpdate={false}
         shadow-mapSize={[shadowSize, shadowSize]}

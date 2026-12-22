@@ -26,14 +26,14 @@ const SURFACES = ['kerikil', 'dinding0', 'dinding1', 'atap'] as const
 type Surface = (typeof SURFACES)[number]
 export type Maps = Record<Surface, { color: Texture; normal: Texture; rough: Texture }>
 
-const urls = SURFACES.flatMap((name) => [
+export const TEXTURE_URLS = SURFACES.flatMap((name) => [
   `/tex/${name}_color.webp`,
   `/tex/${name}_normal.webp`,
   `/tex/${name}_rough.jpg`,
 ])
 
 export function useMaps(): Maps {
-  const textures = useTexture(urls)
+  const textures = useTexture(TEXTURE_URLS)
   return useMemo(() => {
     textures.forEach((texture, i) => {
       texture.wrapS = texture.wrapT = RepeatWrapping

@@ -4,10 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="data:," />
-    <title>Blind Box</title>
+    <title>The Midnight Mischief</title>
+    <style>
+      html,
+      body {
+        background: #190000;
+      }
+    </style>
   </head>
   <body>
+    <main class="intro mobile-notice" hidden>
+      <h1>YOU EXPECTED<br />MOBILE TOO?</h1>
+      <img src="/src/assets/dots.svg" width="56" height="15" alt="" loading="lazy" />
+      <p>I had a deadline, bro.<br />Open this on desktop.</p>
+    </main>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

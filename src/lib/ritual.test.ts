@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest'
 import windowData from '../data/windows.json'
-import { HOLD_SECONDS, idleRitual, lighthouseSpeed, LOCK_SECONDS, MAX_LIGHTHOUSE_SPEED, MIN_HOLD_SECONDS, type Ritual, rollRate, stepRitual } from './ritual'
+import {
+  HOLD_SECONDS,
+  idleRitual,
+  lighthouseSpeed,
+  LOCK_SECONDS,
+  MAX_LIGHTHOUSE_SPEED,
+  MIN_HOLD_SECONDS,
+  type Ritual,
+  rollRate,
+  stepRitual,
+} from './ritual'
 
 let seed = 0.21
 const random = () => (seed = (seed * 9301 + 0.49297) % 1)
