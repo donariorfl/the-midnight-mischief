@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Cta } from '../Cta'
 import { useExit } from '../useExit'
 import { idleRitual } from '../lib/ritual'
 import { stageEvents } from '../lib/stage'
@@ -11,6 +10,7 @@ import { inventoryUi, recordWin } from '../lib/inventory'
 import { type Outcome, OutcomeCard } from './OutcomeCard'
 import { mountRooftopGame, type Mounted } from './mount'
 import { closeRooftop, openRooftop, rooftopStage } from './runtime'
+import { playEffect } from '../ambience/effects'
 import './rooftop.css'
 
 /** How much of the width the outcome card covers, as the scene's picture shift. */
@@ -99,18 +99,23 @@ function RooftopContent({ open, house, onLeave }: RooftopProps) {
       },
       noCard: true,
       onStart: () => {
+        playEffect('release')
         setOutcome(null)
         mounted.setInset(0)
       },
       // The card sits on the right; the scene moves over a little so the hen stays clear of it.
       onResult: (r) => {
+        playEffect('win')
         // Once per win (a slip never gets here): the item goes into the inventory, and the card says if it is new.
         const owner = houseProfile(house)
         const count = owner ? recordWin(r, owner.key, r.item) : 0
         setOutcome({ kind: 'win', result: r, count })
         mounted.setInset(CARD_INSET)
       },
-      onFail: (f) => setOutcome({ kind: 'slip', failure: f }),
+      onFail: (f) => {
+        playEffect('lose')
+        setOutcome({ kind: 'slip', failure: f })
+      },
     })
     handle.current = mounted
     const begun = () => setDeployed(true)
@@ -137,10 +142,19 @@ function RooftopContent({ open, house, onLeave }: RooftopProps) {
   // In the body, next to the stage: the app's own root has a stacking order of its own and would hide it.
   return createPortal(
     <div className="rooftop-ui" inert={!open}>
-      <Cta className="rooftop-back" onPointerDown={(event) => event.stopPropagation()} onClick={() => leave.current()}>
-        Back to the village · Esc
-      </Cta>
-      {playing && house >= 0 && <div className="rooftop-house">{owner ? `${owner.name}'s rooftop` : `House ${house}`}</div>}
+      <div className="rooftop-nav">
+        <button className="rooftop-back" type="button" aria-label="Back to the village" onPointerDown={(event) => event.stopPropagation()} onClick={() => leave.current()}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M20 12H4m0 0 7-7m-7 7 7 7" />
+          </svg>
+        </button>
+        {playing && house >= 0 && (
+          <div className="rooftop-house" aria-label={owner ? `${owner.name}'s rooftop` : `House ${house}`}>
+            <span className="rooftop-house-label">Rooftop</span>
+            <span className="rooftop-house-name">{owner ? `${owner.name}’s` : `House ${house}`}</span>
+          </div>
+        )}
+      </div>
       {!problem && profile && (
         <div className="rooftop-popup" inert={playing}>
           <HouseProfile house={house} onStart={() => setPlaying(true)} />

@@ -4,6 +4,7 @@ import type { RooftopHost } from './contract'
 import type { Tier } from '../lib/rhythm'
 import { RooftopGame, type GameFailure, type GameResult } from './game'
 import { RooftopOverlay } from './overlay'
+import { areSoundEffectsMuted, observeRope, subscribeSoundEffects } from '../ambience/effects'
 
 /**
  * One call to put the one-button game on a rooftop host:
@@ -65,6 +66,8 @@ export function mountRooftopGame(host: RooftopHost, options: MountOptions = {}):
   const overlay = new RooftopOverlay(canvas, host)
 
   let synth: Synth | null = null
+  const setSynthVolume = (muted: boolean) => synth?.setVolumes({ master: muted ? 0 : 0.95, click: 0.6, hits: 0.8 })
+  const unsubscribeSound = subscribeSoundEffects(setSynthVolume)
   let base: Clock = new TimerClock()
   let game: RooftopGame | null = null
   let starting = false
@@ -78,7 +81,8 @@ export function mountRooftopGame(host: RooftopHost, options: MountOptions = {}):
     base = new TimerClock()
     if (options.audio !== false) {
       try {
-        synth = new Synth({ master: 0.7, click: 0.5, hits: 0.7 })
+        synth = new Synth({ master: 0.95, click: 0.6, hits: 0.8 })
+        setSynthVolume(areSoundEffectsMuted())
         await Promise.race([synth.audio.resume(), new Promise((r) => setTimeout(r, 300))])
         if (synth.audio.state !== 'running') throw new Error('audio blocked')
         base = new AudioClock(synth.audio)
@@ -101,7 +105,10 @@ export function mountRooftopGame(host: RooftopHost, options: MountOptions = {}):
       sound: synth,
       readyGate: options.readyGate ?? 'none',
       latency: (options.latencyMs ?? 0) / 1000,
-      onFrame: (g) => overlay.draw(g),
+      onFrame: (g) => {
+        overlay.draw(g)
+        observeRope(g.sceneTime, g.phase === 'running' && !g.paused)
+      },
       onFail: (f) => {
         doneAt = performance.now()
         result.innerHTML = `<div style="font-size:22px;color:#a8463e;margin-bottom:6px">The hen slipped</div>It was not pulled up. No reward.<br>Groove ${f.grooveId}: ${f.judged} of ${f.of} pulls judged · P ${f.counts.perfect} · G ${f.counts.good} · L ${f.counts.late} · M ${f.counts.miss}<br><br><span style="opacity:.7;font-size:12px;text-transform:none">Press to try again with a new groove · Esc to go back.</span>`
@@ -184,6 +191,8 @@ export function mountRooftopGame(host: RooftopHost, options: MountOptions = {}):
       if (game) game.inset = fraction
     },
     dispose() {
+      observeRope(0, false)
+      unsubscribeSound()
       cancelAnimationFrame(frame)
       window.removeEventListener('keydown', keyDown)
       window.removeEventListener('keyup', keyUp)

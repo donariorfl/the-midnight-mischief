@@ -102,23 +102,17 @@
 }
 .inventory-head {
   display: flex;
-  align-items: flex-end;
-  gap: 28px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   padding-bottom: 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
 .inventory-head > div:first-child {
   flex: 1;
 }
-.inventory-eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--red);
-  text-shadow: 0 0 8px rgba(240, 18, 22, 0.6);
-}
 .inventory-title {
-  margin: 6px 0 0;
+  margin: 0;
   font: 400 40px/1 'Faculty Glyphic', Georgia, serif;
   letter-spacing: 0;
   text-shadow:
@@ -126,18 +120,36 @@
     0 0 22px rgba(240, 18, 22, 0.45);
 }
 .inventory-total {
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  opacity: 0.85;
+  margin-top: 9px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .inventory-total b {
-  font: 400 30px/1 'Faculty Glyphic', Georgia, serif;
-  letter-spacing: 0;
+  color: #fff;
+  font-weight: 400;
 }
 .inventory-close {
-  --size: 0.55;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: border-color 200ms ease, color 200ms ease, background 200ms ease;
+}
+.inventory-close:is(:hover, :focus-visible) {
+  border-color: rgba(255, 255, 255, 0.85);
+  color: white;
+  background: rgba(255, 255, 255, 0.06);
+}
+.inventory-close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
 }
 .inventory-body {
   overflow: auto;
@@ -310,8 +322,10 @@
   animation-delay: 0.06s !important;
   animation-duration: 0.55s !important;
 }
-.inv-detail .rooftop-card .rooftop-card-picture {
-  animation-duration: 0.7s, 5s !important;
+.inv-detail .rooftop-card .rooftop-card-picture { animation-duration: 0.7s !important; }
+.inv-detail .rooftop-card .rooftop-card-light {
+  animation-delay: 0s !important;
+  animation-duration: 7s !important;
 }
 .inv-detail .rooftop-card {
   animation-delay: 0s !important;

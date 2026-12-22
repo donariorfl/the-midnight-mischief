@@ -35,7 +35,7 @@ export function HouseProfile({ house, onStart }: { house: number; onStart: () =>
       <div className="house-profile" role="dialog" aria-label="House">
         <p className="house-profile-persona">Nobody is home. The rooftop is all yours.</p>
         <Cta className="house-profile-go" onClick={() => start.current()}>
-          Start · Space
+          Start
         </Cta>
       </div>
     )
@@ -62,7 +62,7 @@ export function HouseProfile({ house, onStart }: { house: number; onStart: () =>
       </div>
       <p className="house-profile-note">Rarer items are harder to find. What is inside stays hidden until it is yours.</p>
       <Cta className="house-profile-go" onClick={() => start.current()}>
-        Start the heist · Space
+        Start the heist
       </Cta>
     </div>
   )

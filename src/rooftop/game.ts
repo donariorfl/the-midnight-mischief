@@ -30,7 +30,7 @@ import { sceneTimeAt, type TimelineSpec } from './timeline'
 
 export type Sound = {
   click(at: number, kind: 'count' | 'bar' | 'beat'): void
-  beat(at: number, index: number, beatSeconds: number, stacks: number): void
+  note(at: number): void
   hit(judgement: Judgement): void
 }
 
@@ -122,6 +122,7 @@ export class RooftopGame {
   private lengths: number[]
   private lastStart = -Infinity
   private beatPtr = 0
+  private notePtr = 0
   private lookahead = 0.18
   /** Every beat on the grid in game time: four count-in beats (index -4..-1), then each beat of the groove. */
   private beats: { ts: number; n: number }[]
@@ -233,6 +234,7 @@ export class RooftopGame {
     this.strokes = []
     this.lastStart = -Infinity
     this.beatPtr = 0
+    this.notePtr = 0
     this.resultAnnounced = false
     this.gateReleased = this.opts.readyGate !== 'press'
   }
@@ -380,10 +382,10 @@ export class RooftopGame {
       // Game time to base-clock time: now, plus the difference.
       const at = this.opts.clock.now() + (ts - g)
       if (n < 0) sound.click(at, 'count')
-      else {
-        sound.click(at, n % 4 === 0 ? 'bar' : 'beat')
-        sound.beat(at, n, this.chart.beatSeconds, this.session.stacks)
-      }
+    }
+    while (this.notePtr < this.chart.notes.length && this.chart.notes[this.notePtr].time <= ahead) {
+      const ts = this.chart.notes[this.notePtr++].time
+      sound.note(this.opts.clock.now() + (ts - g))
     }
   }
 

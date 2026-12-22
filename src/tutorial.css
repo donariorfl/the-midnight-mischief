@@ -109,7 +109,8 @@
 .tutorial-shot {
   position: relative;
   width: 100%;
-  aspect-ratio: 2 / 1;
+  height: min(46vw, 360px);
+  flex: none;
   /* Soft on all four sides: the screenshot is a lit window in the dark, not a card. */
   -webkit-mask-image:
     linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
@@ -146,7 +147,13 @@
   opacity: 0.7;
 }
 .tutorial-title {
-  margin: 14px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.1em;
+  margin: 8px 0 8px;
   font: 400 clamp(32px, 4.4vw, 52px) / 1.05 'Faculty Glyphic', Georgia, serif;
   letter-spacing: 0;
   text-shadow:
@@ -263,7 +270,7 @@
 }
 @media (max-width: 760px) {
   .tutorial-shot {
-    aspect-ratio: 16 / 10;
+    height: min(57.5vw, 450px);
   }
   .tutorial-tiers {
     gap: 16px;

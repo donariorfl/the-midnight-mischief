@@ -15,6 +15,7 @@ import { Intro } from './Intro'
 import { Inventory, InventoryButton } from './Inventory'
 import { OrbHint } from './OrbHint'
 import { Tutorial } from './Tutorial'
+import { Ambience } from './ambience/Ambience'
 import { leaveRooftop, Rooftop } from './rooftop/Rooftop'
 import { Bola } from './scene/Bola'
 import { CahayaCursor } from './scene/CahayaCursor'
@@ -129,6 +130,7 @@ export default function App() {
         </Canvas>
       </LoadBoundary>
       <Intro />
+      <Ambience />
       {/* The rooftop (3d-design/midnight) with the groove game; the old chimney claw is no longer in the flow. */}
       <Rooftop open={stage.stage === 'chimney'} house={stage.house} onLeave={leaveRooftop} />
       <DiveVeil />

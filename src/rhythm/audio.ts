@@ -120,6 +120,12 @@ export class Synth {
     }
   }
 
+  /** One cue at the actual pull time, including syncopated notes and triplets. */
+  note(at: number) {
+    this.burst(this.clickBus, at, 0.07, 0.9, { type: 'bandpass', freq: 620, q: 1.4 }, 0.002)
+    this.burst(this.clickBus, at, 0.022, 0.35, { type: 'bandpass', freq: 1350, q: 1.2 }, 0.001)
+  }
+
   /** One beat of the backing. `stacks` adds low layers, so it grows tense with the Groove, still without any melody. */
   beat(at: number, index: number, beatSeconds: number, stacks: number) {
     this.thud(this.musicBus, at, index % 2 === 0 ? 1.2 : 0.75)

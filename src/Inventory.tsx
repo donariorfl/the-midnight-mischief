@@ -129,16 +129,17 @@ export function Inventory() {
     >
       <div className="inventory-panel" inert={detail !== null}>
         <header className="inventory-head">
-          <div>
-            <div className="inventory-eyebrow">The haul</div>
+          <div className="inventory-heading">
             <h2 className="inventory-title">Inventory</h2>
+            <div className="inventory-total" aria-label={`${have} of ${total} found`}>
+              <b>{have}</b> / {total} <span>collected</span>
+            </div>
           </div>
-          <div className="inventory-total" aria-label={`${have} of ${total} found`}>
-            <b>{have}</b> / {total}
-          </div>
-          <Cta className="inventory-close" onClick={() => inventoryUi.close()}>
-            Close · Esc
-          </Cta>
+          <button className="inventory-close" type="button" aria-label="Close inventory" onClick={() => inventoryUi.close()}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M5 5l14 14M19 5 5 19" />
+            </svg>
+          </button>
         </header>
         <div className="inventory-body">
           {owners.map((owner) => {
@@ -234,6 +235,7 @@ function ItemDetail({ itemKey: key, count, closing }: { itemKey: string; count: 
       }}
     >
       <aside className={`rooftop-card inv-detail-card house-tier-${info.tier}`} role="group" aria-label={info.item.name}>
+        <div className="rooftop-card-light" aria-hidden="true" />
         <div className="rooftop-card-body">
           <div className="rooftop-card-tier">{info.tier.toUpperCase()}</div>
           {info.image && (
@@ -247,7 +249,7 @@ function ItemDetail({ itemKey: key, count, closing }: { itemKey: string; count: 
           <p className="house-profile-persona">{`Lifted from ${info.owner.name}'s rooftop.`}</p>
           <div className="rooftop-card-actions">
             <Cta ref={close} className="house-profile-go" onClick={() => inventoryUi.closeDetail()}>
-              Close · Esc
+              Close
             </Cta>
           </div>
         </div>

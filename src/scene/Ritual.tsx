@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
-import { stepMotion } from '../lib/motion'
+import { GATHER, stepMotion } from '../lib/motion'
 import { entrance } from '../lib/orbShow'
 import { stepRitual } from '../lib/ritual'
 import { getStage } from '../lib/stage'
 import { ARRIVE_SECONDS, HOUSE_IDS, live, orbUniforms } from './ritualState'
+import { observeBubble, observeRitual } from '../ambience/effects'
 
 /** Advances the ritual and listens for letting go. Mounted first so the rest sees this frame's state. */
 export function Ritual() {
@@ -43,6 +44,7 @@ export function Ritual() {
       random: Math.random,
       calm: live.calm,
     })
+    observeRitual(live.ritual)
     const now = entrance(live.entered, live.sinceEntered, live.calm)
     live.orbShow = now.body
     live.orbLight = now.light
@@ -51,6 +53,7 @@ export function Ritual() {
     live.introPull = now.pull
     live.dolly = now.dolly
     live.motion = stepMotion(live.motion, live.ritual, dt)
+    observeBubble(live.motion.release, GATHER)
     // The entrance leans the snow in too; it is gone again before the visitor can hold the globe.
     const pull = Math.max(live.motion.pull, live.introPull)
     orbUniforms.orbPull.value = pull

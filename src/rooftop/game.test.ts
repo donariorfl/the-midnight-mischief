@@ -427,11 +427,11 @@ test('the same seed and the same inputs give exactly the same frames', () => {
   expect(play()).toBe(play())
 })
 
-test('sound: four count-in ticks, then a tick and a beat on every beat of the groove (rests included), each scheduled once', () => {
+test('sound: count-in then exactly one cue at each actual pull, including rests and offbeats', () => {
   const calls: { kind: string; at: number }[] = []
   const sound: Sound = {
     click: (at, kind) => calls.push({ kind: `click:${kind}`, at }),
-    beat: (at) => calls.push({ kind: 'beat', at }),
+    note: (at) => calls.push({ kind: 'note', at }),
     hit: () => calls.push({ kind: 'hit', at: 0 }),
   }
   const r = rig({ sound })
@@ -439,10 +439,11 @@ test('sound: four count-in ticks, then a tick and a beat on every beat of the gr
   r.run(34, player(0.003))
   const clicks = calls.filter((c) => c.kind.startsWith('click'))
   expect(clicks.filter((c) => c.kind === 'click:count')).toHaveLength(4)
-  expect(clicks).toHaveLength(4 + BEATS)
-  expect(calls.filter((c) => c.kind === 'beat')).toHaveLength(BEATS)
-  const times = clicks.map((c) => c.at)
-  for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThan(times[i - 1])
+  expect(clicks).toHaveLength(4)
+  const notes = calls.filter((c) => c.kind === 'note')
+  expect(notes).toHaveLength(r.game.chart.notes.length)
+  const clockOffset = notes[0].at - r.game.chart.notes[0].time
+  notes.forEach((cue, i) => expect(cue.at - clockOffset).toBeCloseTo(r.game.chart.notes[i].time, 6))
   expect(calls.filter((c) => c.kind === 'hit').length).toBeGreaterThanOrEqual(r.game.chart.notes.length)
 })
 

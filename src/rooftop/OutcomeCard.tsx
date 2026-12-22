@@ -19,7 +19,7 @@ export function OutcomeCard({ outcome, house, onRetry }: { outcome: Outcome; hou
           <h2 className="house-profile-name">Empty-handed</h2>
           <p className="house-profile-persona">The hen lost its grip and dropped back into the dark. Nothing came up with it.</p>
           <Cta className="house-profile-go" onClick={onRetry}>
-            Try another rope · Space
+            Try another rope
           </Cta>
         </div>
       </aside>
@@ -29,6 +29,7 @@ export function OutcomeCard({ outcome, house, onRetry }: { outcome: Outcome; hou
   const item = lootItem(house, result.item)
   return (
     <aside className={`rooftop-card house-tier-${['common', 'rare', 'epic', 'legendary'][result.tier] ?? 'common'}`} role="dialog" aria-label="Loot">
+      <div className="rooftop-card-light" aria-hidden="true" />
       <div className="rooftop-card-body">
         <div className="rooftop-card-tier">{result.tierName}</div>
         {item.image && (

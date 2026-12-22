@@ -1,0 +1,48 @@
+.sound-controls {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 23;
+}
+.ambience-control {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(5, 6, 14, 0.25);
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
+}
+.ambience-control:hover, .ambience-control:focus-visible {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(5, 6, 14, 0.6);
+}
+.ambience-control:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.sound-wave { display: block; overflow: visible; fill: currentColor; }
+.sound-wave rect {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: sound-wave 1.25s ease-in-out infinite alternate;
+  transition: transform 350ms ease, opacity 350ms ease;
+}
+.sound-wave rect:nth-child(2) { animation-delay: -0.72s; }
+.sound-wave rect:nth-child(3) { animation-delay: -0.30s; }
+.sound-wave rect:nth-child(4) { animation-delay: -0.98s; }
+.sound-wave rect:nth-child(5) { animation-delay: -0.48s; }
+.sound-wave[data-muted='true'] rect {
+  animation: none;
+  transform: scaleY(0.14);
+  opacity: 0.55;
+}
+@keyframes sound-wave {
+  from { transform: scaleY(0.26); }
+  to { transform: scaleY(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-wave rect { animation: none; transform: scaleY(0.55); }
+  .sound-wave[data-muted='true'] rect { transform: scaleY(0.14); }
+}
