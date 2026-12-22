@@ -6,6 +6,7 @@ import { villageLight, windowLightTexture } from './contact'
 import { Jendela } from './Jendela'
 import { type Maps, snowyMaterial, tint } from './materials'
 import { groundTexture } from './stage'
+import { asset } from '../lib/asset'
 
 /** Materials are chosen by the names given in the Blender build. */
 function materialsFor(maps: Maps) {
@@ -31,7 +32,7 @@ function materialsFor(maps: Maps) {
 }
 
 export function Desa({ maps }: { maps: Maps }) {
-  const { scene } = useGLTF('/models/desa.glb')
+  const { scene } = useGLTF(asset('/models/desa.glb'))
   const model = useMemo(() => {
     const copy = scene.clone(true)
     const materials = materialsFor(maps)
@@ -54,4 +55,4 @@ export function Desa({ maps }: { maps: Maps }) {
   )
 }
 
-useGLTF.preload('/models/desa.glb')
+useGLTF.preload(asset('/models/desa.glb'))

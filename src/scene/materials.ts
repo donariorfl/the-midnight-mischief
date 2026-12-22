@@ -19,6 +19,7 @@ import {
   Vector3,
   type WebGLProgramParametersWithUniforms,
 } from 'three'
+import { asset } from '../lib/asset'
 
 export const moonDirection = { value: new Vector3(-0.3, 0.02, -0.95).normalize() }
 
@@ -27,9 +28,9 @@ type Surface = (typeof SURFACES)[number]
 export type Maps = Record<Surface, { color: Texture; normal: Texture; rough: Texture }>
 
 export const TEXTURE_URLS = SURFACES.flatMap((name) => [
-  `/tex/${name}_color.webp`,
-  `/tex/${name}_normal.webp`,
-  `/tex/${name}_rough.jpg`,
+  asset(`/tex/${name}_color.webp`),
+  asset(`/tex/${name}_normal.webp`),
+  asset(`/tex/${name}_rough.jpg`),
 ])
 
 export function useMaps(): Maps {

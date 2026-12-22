@@ -17,12 +17,13 @@ import { contactTexture, villageLight, windowLightTexture } from './contact'
 import { Desa } from './Desa'
 import { groundMaterial, type Maps, snowyMaterial, tint, useMaps } from './materials'
 import { groundTexture } from './stage'
+import { asset } from '../lib/asset'
 
 const VARIANTS = 5
 const rocks = rockData as number[][]
 
 function Tanah({ maps }: { maps: Maps }) {
-  const { scene } = useGLTF('/models/tanah.glb')
+  const { scene } = useGLTF(asset('/models/tanah.glb'))
   const model = useMemo(() => {
     const copy = scene.clone(true)
     const material = groundMaterial(maps, contactTexture(), windowLightTexture(), villageLight)
@@ -82,7 +83,7 @@ function Kumpulan({ variant, detailed, source, maps }: { variant: number; detail
 }
 
 function Batu({ maps }: { maps: Maps }) {
-  const { nodes } = useGLTF('/models/batu.glb')
+  const { nodes } = useGLTF(asset('/models/batu.glb'))
   return (
     <>
       {Array.from({ length: VARIANTS }, (_, i) => (
@@ -120,4 +121,4 @@ export function Lembah() {
   )
 }
 
-for (const url of ['/models/tanah.glb', '/models/batu.glb']) useGLTF.preload(url)
+for (const url of [asset('/models/tanah.glb'), asset('/models/batu.glb')]) useGLTF.preload(url)

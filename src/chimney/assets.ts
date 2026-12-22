@@ -1,9 +1,10 @@
+import { asset } from '../lib/asset'
 /** Scene 2's files. NOT in the loader's manifest: they load when the chimney opens (or are prefetched after Enter). */
 export const CHIMNEY_URLS = [
-  '/chimney/chimney_shaft.glb',
-  '/chimney/gifts.glb',
-  '/chimney/hook.glb',
-  '/chimney/rope_sample.glb',
+  asset('/chimney/chimney_shaft.glb'),
+  asset('/chimney/gifts.glb'),
+  asset('/chimney/hook.glb'),
+  asset('/chimney/rope_sample.glb'),
 ]
 
 let prefetched = false
